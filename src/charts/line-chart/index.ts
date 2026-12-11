@@ -3,6 +3,8 @@ export type {
   LineChartColor,
   LineChartCurve,
   LineChartFormat,
+  LineChartLabels,
+  LineChartPatterns,
   LineChartProps,
   LineChartSeries,
 } from './line-chart.tsx';

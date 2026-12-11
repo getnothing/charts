@@ -25,8 +25,10 @@ One button per series, with `aria-pressed`. The last visible series cannot be tu
 ## Keyboard
 
 The plot is one tab stop. Left and Right move along the x axis, Home and End go to the first and last point, and Up and
-Down move between series. Escape hides the tooltip. The focused point is named with the x value and every visible
-series' value, for example "March: Revenue 1,200; Costs 800".
+Down move between series. Escape hides the tooltip, also one opened by hover, wherever the focus is. The focused point
+is named with the x value and every visible series' value, for example "March 2026: Revenue 1,200; Costs 800", and
+described by its series' label ("Costs"). Hover and focus open the same tooltip, which is `aria-hidden`: the name
+already says what it shows.
 
 ## Data table
 

@@ -15,7 +15,32 @@
       "status": "experimental",
       "parent": "part line-chart/LineChart"
     },
+    "class line-chart/LineChart .nt-chart-active": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-active-point": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
     "class line-chart/LineChart .nt-chart-axis": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-cursor": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-data": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-data-toggle": {
       "kind": "class",
       "status": "experimental",
       "parent": "part line-chart/LineChart"
@@ -40,6 +65,36 @@
       "status": "experimental",
       "parent": "part line-chart/LineChart"
     },
+    "class line-chart/LineChart .nt-chart-hit": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-interaction": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-legend": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-legend-button": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-legend-item": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-legend-list": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
     "class line-chart/LineChart .nt-chart-line": {
       "kind": "class",
       "status": "experimental",
@@ -60,6 +115,16 @@
       "status": "experimental",
       "parent": "part line-chart/LineChart"
     },
+    "class line-chart/LineChart .nt-chart-point": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-points": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
     "class line-chart/LineChart .nt-chart-series": {
       "kind": "class",
       "status": "experimental",
@@ -70,12 +135,62 @@
       "status": "experimental",
       "parent": "part line-chart/LineChart"
     },
+    "class line-chart/LineChart .nt-chart-swatch": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-table": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-table-caption": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-table-scroll": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
     "class line-chart/LineChart .nt-chart-tick": {
       "kind": "class",
       "status": "experimental",
       "parent": "part line-chart/LineChart"
     },
     "class line-chart/LineChart .nt-chart-title": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-tooltip": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-tooltip-label": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-tooltip-row": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-tooltip-rows": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-tooltip-title": {
+      "kind": "class",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "class line-chart/LineChart .nt-chart-tooltip-value": {
       "kind": "class",
       "status": "experimental",
       "parent": "part line-chart/LineChart"
@@ -110,6 +225,21 @@
       "status": "experimental",
       "parent": "class line-chart/LineChart .nt-chart-axis"
     },
+    "data line-chart/LineChart .nt-chart-data[data-state]": {
+      "kind": "data",
+      "status": "experimental",
+      "parent": "class line-chart/LineChart .nt-chart-data"
+    },
+    "data line-chart/LineChart .nt-chart-point[data-point]": {
+      "kind": "data",
+      "status": "experimental",
+      "parent": "class line-chart/LineChart .nt-chart-point"
+    },
+    "data line-chart/LineChart .nt-chart-series[data-hidden]": {
+      "kind": "data",
+      "status": "experimental",
+      "parent": "class line-chart/LineChart .nt-chart-series"
+    },
     "data line-chart/LineChart .nt-chart-series[data-marker]": {
       "kind": "data",
       "status": "experimental",
@@ -125,6 +255,16 @@
       "status": "experimental",
       "parent": "class line-chart/LineChart .nt-chart-series"
     },
+    "data line-chart/LineChart .nt-chart-tooltip-row[data-active]": {
+      "kind": "data",
+      "status": "experimental",
+      "parent": "class line-chart/LineChart .nt-chart-tooltip-row"
+    },
+    "data line-chart/LineChart .nt-chart-tooltip[data-state]": {
+      "kind": "data",
+      "status": "experimental",
+      "parent": "class line-chart/LineChart .nt-chart-tooltip"
+    },
     "data line-chart/LineChart[data-curve]": {
       "kind": "data",
       "status": "experimental",
@@ -136,6 +276,11 @@
       "parent": "part line-chart/LineChart"
     },
     "data line-chart/LineChart[data-measured]": {
+      "kind": "data",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart"
+    },
+    "data line-chart/LineChart[data-patterns]": {
       "kind": "data",
       "status": "experimental",
       "parent": "part line-chart/LineChart"
@@ -174,6 +319,16 @@
       "kind": "data-value",
       "status": "experimental",
       "parent": "data line-chart/LineChart .nt-chart-axis[data-axis]"
+    },
+    "data-value line-chart/LineChart .nt-chart-data[data-state=closed]": {
+      "kind": "data-value",
+      "status": "experimental",
+      "parent": "data line-chart/LineChart .nt-chart-data[data-state]"
+    },
+    "data-value line-chart/LineChart .nt-chart-data[data-state=open]": {
+      "kind": "data-value",
+      "status": "experimental",
+      "parent": "data line-chart/LineChart .nt-chart-data[data-state]"
     },
     "data-value line-chart/LineChart .nt-chart-series[data-marker=circle]": {
       "kind": "data-value",
@@ -249,6 +404,16 @@
       "kind": "data-value",
       "status": "experimental",
       "parent": "data line-chart/LineChart .nt-chart-series[data-series]"
+    },
+    "data-value line-chart/LineChart .nt-chart-tooltip[data-state=closed]": {
+      "kind": "data-value",
+      "status": "experimental",
+      "parent": "data line-chart/LineChart .nt-chart-tooltip[data-state]"
+    },
+    "data-value line-chart/LineChart .nt-chart-tooltip[data-state=open]": {
+      "kind": "data-value",
+      "status": "experimental",
+      "parent": "data line-chart/LineChart .nt-chart-tooltip[data-state]"
     },
     "data-value line-chart/LineChart[data-curve=linear]": {
       "kind": "data-value",
@@ -331,6 +496,16 @@
       "parent": "chart line-chart"
     },
     "export @getnothing/charts#LineChartFormat": {
+      "kind": "export",
+      "status": "experimental",
+      "parent": "chart line-chart"
+    },
+    "export @getnothing/charts#LineChartLabels": {
+      "kind": "export",
+      "status": "experimental",
+      "parent": "chart line-chart"
+    },
+    "export @getnothing/charts#LineChartPatterns": {
       "kind": "export",
       "status": "experimental",
       "parent": "chart line-chart"
@@ -426,6 +601,15 @@
         "required": false
       }
     },
+    "prop line-chart/LineChart.labels": {
+      "kind": "prop",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart",
+      "detail": {
+        "type": "{ legend?: string; lastVisible?: string; points?: string; showData?: string; x?: string }",
+        "required": false
+      }
+    },
     "prop line-chart/LineChart.locale": {
       "kind": "prop",
       "status": "experimental",
@@ -433,6 +617,16 @@
       "detail": {
         "type": "string | readonly string[]",
         "default": "'en-US'",
+        "required": false
+      }
+    },
+    "prop line-chart/LineChart.patterns": {
+      "kind": "prop",
+      "status": "experimental",
+      "parent": "part line-chart/LineChart",
+      "detail": {
+        "type": "'auto' | 'always' | 'never'",
+        "default": "'auto'",
         "required": false
       }
     },

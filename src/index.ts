@@ -7,6 +7,8 @@ export type {
   LineChartColor,
   LineChartCurve,
   LineChartFormat,
+  LineChartLabels,
+  LineChartPatterns,
   LineChartProps,
   LineChartSeries,
 } from './charts/line-chart/index.ts';

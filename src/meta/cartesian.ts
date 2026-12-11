@@ -28,7 +28,8 @@ export const FRAME_ELEMENTS: ElementMeta[] = [
   {
     className: 'nt-chart-svg',
     element: 'svg',
-    description: 'The drawing, in px of the measured width (the default width on the server). `aria-hidden` for now.',
+    description:
+      'The drawing, in px of the measured width (the default width on the server). `role="none"`: only the data points inside reach assistive technology; the grid, the ticks and the marks are `aria-hidden`.',
   },
   { className: 'nt-chart-grid', element: 'g', description: 'The horizontal grid: one line per y tick.' },
   {
@@ -73,6 +74,11 @@ export const LINE_ELEMENTS: ElementMeta[] = [
         values: 'circle | square | triangle | diamond | cross',
         description: "The marker shape, from the series' position.",
       },
+      {
+        name: 'data-hidden',
+        values: 'present while the series is toggled off in the legend',
+        description: "The series dims to 30 % and leaves the tooltip, the keyboard path and the points' names.",
+      },
     ],
   },
   { className: 'nt-chart-line', element: 'path', description: 'The line, `--nt-chart-stroke-width` wide.' },
@@ -81,5 +87,128 @@ export const LINE_ELEMENTS: ElementMeta[] = [
     element: 'path',
     description:
       'The markers, one shape per point, while points are far enough apart; a point with no neighbour always has one.',
+  },
+];
+
+/** The legend, between the header and the plot, when there is more than one series (ADR-022 §4). */
+export const LEGEND_ELEMENTS: ElementMeta[] = [
+  { className: 'nt-chart-legend', element: 'div', description: 'Holds the list of series.' },
+  {
+    className: 'nt-chart-legend-list',
+    element: 'ul',
+    description: 'One item per series, named by `labels.legend`. Wraps on narrow screens.',
+  },
+  { className: 'nt-chart-legend-item', element: 'li', description: 'One series.' },
+  {
+    className: 'nt-chart-legend-button',
+    element: 'button',
+    description:
+      "ui's ghost `Button` with `aria-pressed`, pressed while the series shows; toggled with a click, Enter or Space. The last visible series is `aria-disabled` and described by `labels.lastVisible`.",
+  },
+  {
+    className: 'nt-chart-swatch',
+    element: 'svg',
+    description: "The series' look: a sample of its line and marker, in the legend and the tooltip. Dims when off.",
+  },
+];
+
+/** The interaction layer over the marks, then the tooltip in the plot (ADR-022 §4). */
+export const INTERACTION_ELEMENTS: ElementMeta[] = [
+  {
+    className: 'nt-chart-interaction',
+    element: 'g',
+    description: 'Follows the pointer over the plot: hovering opens the tooltip at the nearest x value.',
+  },
+  {
+    className: 'nt-chart-hit',
+    element: 'rect',
+    description: 'The invisible area over the plot that takes the pointer.',
+  },
+  {
+    className: 'nt-chart-active',
+    element: 'g',
+    description: 'While a point is hovered or focused: the cursor line and the active points.',
+  },
+  { className: 'nt-chart-cursor', element: 'line', description: 'A vertical line at the active x value.' },
+  {
+    className: 'nt-chart-active-point',
+    element: 'path',
+    description: 'A larger marker on each visible series at the active x value, inside a `.nt-chart-series`.',
+  },
+  {
+    className: 'nt-chart-points',
+    element: 'g',
+    description:
+      '`role="group"`, named by `labels.points`: one tab stop, with ui\'s `RovingFocus`. Left and Right move along x, Home and End go to the first and last point, Up and Down move between series, Escape hides the tooltip. The arrow keys take the tooltip from the pointer until it moves again.',
+  },
+  {
+    className: 'nt-chart-point',
+    element: 'circle',
+    description:
+      'A focusable point, `role="img"`, named with its x value and every visible series\' value ("March 2026: Revenue 1,200; Costs 800") and described by its series\' label (`aria-description`), so points at one x differ. Invisible until focused from the keyboard, then ringed with ui\'s focus tokens.',
+    dataAttributes: [
+      {
+        name: 'data-point',
+        values: 'present on every point',
+        description: 'Its series and its x position: `<series>-<column>`.',
+      },
+    ],
+  },
+  {
+    className: 'nt-chart-tooltip',
+    element: 'div',
+    description:
+      "ui's `Popper` with the Popover surface (it also has `nt-popover-content`), `aria-hidden`. Hover and focus open the same one; Escape hides it wherever the focus is (a ui `DismissableLayer`); it exits in 50 ms (`--nt-chart-tooltip-exit-duration`).",
+    dataAttributes: [{ name: 'data-state', values: 'open | closed', description: 'Closed while it exits.' }],
+  },
+  { className: 'nt-chart-tooltip-title', element: 'div', description: 'The x value, in full.' },
+  { className: 'nt-chart-tooltip-rows', element: 'div', description: 'A grid: swatch, label and value per series.' },
+  {
+    className: 'nt-chart-tooltip-row',
+    element: 'div',
+    description: 'One visible series with a value at this x.',
+    dataAttributes: [
+      {
+        name: 'data-active',
+        values: 'present on the hovered or focused series',
+        description: 'Shown in full text colour.',
+      },
+    ],
+  },
+  { className: 'nt-chart-tooltip-label', element: 'span', description: "The series' label." },
+  {
+    className: 'nt-chart-tooltip-value',
+    element: 'span',
+    description: 'The value, formatted like the chart, right-aligned in tabular numbers.',
+  },
+];
+
+/** The data table, under the plot (ADR-022 §4). */
+export const TABLE_ELEMENTS: ElementMeta[] = [
+  {
+    className: 'nt-chart-data',
+    element: 'div',
+    description: 'The disclosure and its table.',
+    dataAttributes: [{ name: 'data-state', values: 'open | closed', description: 'Whether the table shows.' }],
+  },
+  {
+    className: 'nt-chart-data-toggle',
+    element: 'button',
+    description: "ui's ghost `Button` with `aria-expanded`, text `labels.showData`. Closed by default.",
+  },
+  {
+    className: 'nt-chart-table-scroll',
+    element: 'div',
+    description: 'Scrolls the table sideways rather than overflow a narrow screen.',
+  },
+  {
+    className: 'nt-chart-table',
+    element: 'table',
+    description: 'The same data, formatted like the chart: x values as row headers, one column per series.',
+  },
+  {
+    className: 'nt-chart-table-caption',
+    element: 'caption',
+    description: "The chart's title, visually hidden: the title shows right above.",
   },
 ];

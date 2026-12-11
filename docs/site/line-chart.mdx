@@ -7,10 +7,7 @@ order: 3
 A LineChart draws one or more series over a shared x axis. It builds the cartesian frame that Area and Bar reuse: the
 scales, the dashed grid, the tick labels and the sizing.
 
-<Callout>
-  `experimental`, and static for now: the legend, keyboard data points, tooltip and data table come with the interaction
-  layer. Until then the drawing is hidden from assistive technology, and the title and description carry the chart.
-</Callout>
+<Callout>`experimental`: the props and styling hooks may still change before it is marked stable.</Callout>
 
 ```tsx
 'use client';
@@ -48,6 +45,39 @@ const rows = [
 The chart is a `figure` with `role="group"`, labelled by its `title` and described by its `description`, both shown
 above the plot.
 
+## Legend
+
+With more than one series, a legend sits between the header and the plot: one button per series, with `aria-pressed`,
+pressed while the series shows. A click, Enter or Space toggles it. A series toggled off dims to 30 % and leaves the
+tooltip, the keyboard path and the points' names; the y axis stays as it was, so the others do not jump. The last
+visible series cannot be turned off: its button is `aria-disabled`, stays focusable, and says why.
+
+## Keyboard and tooltip
+
+The plot is one tab stop, after the legend. Then:
+
+| Key         | Does                                                                |
+| ----------- | ------------------------------------------------------------------- |
+| Left, Right | Moves to the previous or next x value of the same series, over gaps |
+| Home, End   | Moves to the first or last point of the series                      |
+| Up, Down    | Moves to the previous or next visible series with a value at this x |
+| Escape      | Hides the tooltip, also one opened by hover; a move shows it again  |
+
+Each point is named with its x value and every visible series' value there, formatted like the chart: "March 2026:
+Revenue €1,200; Costs €800", and described by its series' label, so Up and Down are heard. The focus ring uses ui's
+focus tokens.
+
+Hover and focus open the same tooltip: the x value, then one row per visible series with its swatch and its value,
+right-aligned in tabular numbers. Hovering follows the nearest x value and picks the series nearest the pointer; the
+latest input wins, so the arrow keys move the tooltip even while the pointer rests on the plot. The
+tooltip is ui's `Popper` on the Popover surface, `aria-hidden` (the point's name says the same), and exits in 50 ms.
+
+## Data table
+
+"Show data" opens a real `table` of the same data, formatted the same way: a caption (the title), the x values as row
+headers and one column per series, toggled-off series included. It is closed by default, so a large series puts no
+cells in the DOM, and it scrolls sideways on a narrow screen.
+
 ## Formats
 
 `locale` and `format` set how numbers and dates read, with `Intl`:
@@ -68,6 +98,26 @@ above the plot.
 - Dates are read in UTC, unless `format.x.timeZone` says otherwise, and their labels follow the tick step: years,
   months, days or hours.
 - `locale` defaults to `'en-US'`, not the runtime's, so the server and the browser print the same labels.
+- A point's name, the tooltip and the data table write each x value in full, sized to the spacing of the data: a month
+  and its year for monthly data, a date for daily data. `format.x` wins when given.
+
+## Words
+
+`labels` holds the chart's own words, to translate with the rest of the interface:
+
+```tsx
+<LineChart
+  locale="fr-FR"
+  labels={{
+    legend: 'Légende',
+    lastVisible: 'Au moins une série reste visible.',
+    points: 'Points de données',
+    showData: 'Afficher les données',
+    x: 'Mois',
+  }}
+  {...props}
+/>
+```
 
 ## Look
 
@@ -92,6 +142,9 @@ A sixth series starts over. `color` picks another colour token; the dash array a
 every point while points are at least 16px apart; a point with no neighbour always shows its marker. In forced-colours
 mode every series draws in `CanvasText`, and the dashes and markers tell them apart.
 
+`patterns` decides when series get their dash array and marker: `'auto'` (the default) with more than one series, so
+colour is never the only cue; `'always'`; or `'never'`, where every series is a solid line with circle markers.
+
 ## Size
 
 The width follows the container. The server renders at 640px; after hydration, `ResizeObserver` measures the plot and
@@ -111,14 +164,25 @@ lays the chart out again, so tick text is never stretched. `height` sets the hei
 | `format`      | `{ value?: NumberFormatOptions; x?: DateTimeFormatOptions }` |              | `Intl` options of the values and the x values. |
 | `height`      | `number`                                                     | `240`        | Height in px, x labels included.               |
 | `curve`       | `'linear' \| 'monotone' \| 'step'`                           | `'monotone'` | How the line joins the points.                 |
+| `patterns`    | `'auto' \| 'always' \| 'never'`                              | `'auto'`     | When series get a dash array and marker.       |
+| `labels`      | `{ legend?; lastVisible?; points?; showData?; x? }`          |              | The chart's own words, to translate.           |
 
 Every other prop goes to the `<figure>`.
 
 ## Styling hooks
 
 - The root: `.nt-chart.nt-line-chart`, with `data-x-scale` (`time | linear | band`), `data-curve`, `data-measured` once
-  measured and `data-empty` without values.
+  measured, `data-empty` without values and `data-patterns` when series get patterns.
 - The frame: `.nt-chart-header`, `.nt-chart-title`, `.nt-chart-description`, `.nt-chart-plot`, `.nt-chart-svg`,
   `.nt-chart-grid`, `.nt-chart-grid-line`, `.nt-chart-axis[data-axis]`, `.nt-chart-tick` and `.nt-chart-marks`.
-- A series: `.nt-chart-series` with `data-series`, `data-pattern` and `data-marker`, holding `.nt-chart-line` and
-  `.nt-chart-marker`.
+- A series: `.nt-chart-series` with `data-series`, `data-pattern`, `data-marker` and `data-hidden` when toggled off,
+  holding `.nt-chart-line` and `.nt-chart-marker`.
+- The legend: `.nt-chart-legend`, `.nt-chart-legend-list`, `.nt-chart-legend-item`, `.nt-chart-legend-button` and the
+  `.nt-chart-swatch` it shares with the tooltip.
+- The interaction layer: `.nt-chart-interaction`, `.nt-chart-hit`, `.nt-chart-active`, `.nt-chart-cursor`,
+  `.nt-chart-active-point`, `.nt-chart-points` and `.nt-chart-point`.
+- The tooltip: `.nt-chart-tooltip` (with ui's `.nt-popover-content`) and `data-state`, `.nt-chart-tooltip-title`,
+  `.nt-chart-tooltip-rows`, `.nt-chart-tooltip-row[data-active]`, `.nt-chart-tooltip-label`, `.nt-chart-tooltip-value`.
+  `--nt-chart-tooltip-exit-duration` sets its exit.
+- The data table: `.nt-chart-data[data-state]`, `.nt-chart-data-toggle`, `.nt-chart-table-scroll`, `.nt-chart-table`
+  and `.nt-chart-table-caption`.

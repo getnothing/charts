@@ -122,6 +122,22 @@
     stroke-linecap: round;
   }
 
+  /* Fills (areas, bars): the series colour, with marks in the page colour over it (src/cartesian/fill-pattern.tsx). */
+  .nt-chart-fill-base {
+    fill: currentColor;
+  }
+
+  .nt-chart-fill-mark {
+    fill: none;
+    stroke: var(--nt-background);
+    stroke-width: 1.5px;
+  }
+
+  .nt-chart-fill-mark[data-dots] {
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+  }
+
   /* System colours: the dash arrays and marker shapes carry the series. As specific as the rules they must beat. */
   @media (forced-colors: active) {
     .nt-chart-series[data-series] {
@@ -143,6 +159,10 @@
 
     .nt-chart-series[data-marker='cross'] .nt-chart-marker {
       stroke: CanvasText;
+    }
+
+    .nt-chart-fill-mark {
+      stroke: Canvas;
     }
   }
 }

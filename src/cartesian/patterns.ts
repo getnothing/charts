@@ -7,8 +7,12 @@ export const MARKER_SHAPES = ['circle', 'square', 'triangle', 'diamond', 'cross'
 export type LinePattern = (typeof LINE_PATTERNS)[number];
 export type MarkerShape = (typeof MARKER_SHAPES)[number];
 
-/** The pattern and marker of the series at this position; a sixth series starts over. */
-export function seriesPattern(index: number): { pattern: LinePattern; marker: MarkerShape } {
+/**
+ * The pattern and marker of the series at this position; a sixth series starts over. Without patterns, every series
+ * is a solid line with circle markers.
+ */
+export function seriesPattern(index: number, patterned = true): { pattern: LinePattern; marker: MarkerShape } {
+  if (!patterned) return { pattern: 'solid', marker: 'circle' };
   const at = index % LINE_PATTERNS.length;
   return { pattern: LINE_PATTERNS[at] ?? 'solid', marker: MARKER_SHAPES[at] ?? 'circle' };
 }
@@ -44,4 +48,23 @@ export function markerPath(shape: MarkerShape, x: number, y: number, radius = MA
       return `M${r2(cx - half)},${r2(cy - half)}L${r2(cx + half)},${r2(cy + half)}M${r2(cx + half)},${r2(cy - half)}L${r2(cx - half)},${r2(cy + half)}`;
     }
   }
+}
+
+/**
+ * When series get patterns (ADR-022 §4): `auto` with more than one series, so colour is never the only cue (WCAG
+ * 1.4.1); `always`, even for one; `never`, for none (a single solid style with circle markers, or a solid fill).
+ */
+export type PatternsMode = 'auto' | 'always' | 'never';
+
+/** Whether series get patterns, for this mode and this many series. */
+export function patternsOn(mode: PatternsMode, count: number): boolean {
+  return mode === 'always' || (mode === 'auto' && count > 1);
+}
+
+export const FILL_PATTERNS = ['solid', 'diagonal', 'dots', 'cross-hatch', 'vertical'] as const;
+export type FillPattern = (typeof FILL_PATTERNS)[number];
+
+/** The fill of the series at this position (areas, bars, the donut); a sixth series starts over. */
+export function fillPattern(index: number): FillPattern {
+  return FILL_PATTERNS[index % FILL_PATTERNS.length] ?? 'solid';
 }
