@@ -90,6 +90,83 @@ export const LINE_ELEMENTS: ElementMeta[] = [
   },
 ];
 
+/** The fill pattern of a series (areas, bars, the donut), declared inside its `.nt-chart-series` (ADR-003). */
+export const FILL_ELEMENTS: ElementMeta[] = [
+  {
+    className: 'nt-chart-fill',
+    element: 'pattern',
+    description:
+      "A series' fill pattern, with an id from `useId`: an 8px tile in the series colour, with marks over it.",
+    dataAttributes: [
+      {
+        name: 'data-fill',
+        values: 'diagonal | dots | cross-hatch | vertical',
+        description: "The pattern, from the series' position. A solid fill needs no pattern.",
+      },
+    ],
+  },
+  { className: 'nt-chart-fill-base', element: 'rect', description: "The tile's ground." },
+  {
+    className: 'nt-chart-fill-mark',
+    element: 'path',
+    description: "The tile's marks: lines, or dots for `dots`.",
+    dataAttributes: [{ name: 'data-dots', values: 'present on `dots`', description: 'Drawn as round dots.' }],
+  },
+];
+
+/** The marks of an area series, inside `.nt-chart-marks` (ADR-022 §5). */
+export const AREA_ELEMENTS: ElementMeta[] = [
+  {
+    className: 'nt-chart-series',
+    element: 'g',
+    description: 'One series: its colour and its fill pattern.',
+    dataAttributes: [
+      {
+        name: 'data-series',
+        values: '1 | 2 | 3 | 4 | 5',
+        description: "The colour token in use, `--nt-chart-<n>`: the series' `color`, else its position.",
+      },
+      {
+        name: 'data-fill',
+        values: 'solid | diagonal | dots | cross-hatch | vertical',
+        description: "The fill pattern, from the series' position; `solid` for every series without patterns.",
+      },
+      {
+        name: 'data-hidden',
+        values: 'present while the series is toggled off in the legend',
+        description: "The series dims to 30 % and leaves the tooltip, the keyboard path and the points' names.",
+      },
+    ],
+  },
+  {
+    className: 'nt-area-chart-gradient',
+    element: 'linearGradient',
+    description: "The area's fade, top to bottom of its shape, with an id from `useId`.",
+  },
+  {
+    className: 'nt-area-chart-stop',
+    element: 'stop',
+    description: 'A stop of the fade, in the series colour: 10 % at the top, 0 at the bottom.',
+    dataAttributes: [{ name: 'data-stop', values: 'start | end', description: 'The top or the bottom stop.' }],
+  },
+  ...FILL_ELEMENTS,
+  {
+    className: 'nt-area-chart-fill',
+    element: 'path',
+    description: 'The area, filled with its fade. In the legend and the tooltip swatch, a flat 20 % tint.',
+  },
+  {
+    className: 'nt-area-chart-pattern',
+    element: 'path',
+    description: 'The area again, filled with its pattern, when the series has one (not on `solid`).',
+  },
+  {
+    className: 'nt-chart-line',
+    element: 'path',
+    description: "The area's edge, `--nt-chart-stroke-width` wide: the running total when stacked.",
+  },
+];
+
 /** The legend, between the header and the plot, when there is more than one series (ADR-022 §4). */
 export const LEGEND_ELEMENTS: ElementMeta[] = [
   { className: 'nt-chart-legend', element: 'div', description: 'Holds the list of series.' },

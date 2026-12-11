@@ -41,6 +41,17 @@ describe('movePoint', () => {
     expect(movePoint(hidden, at(2, 2), 'ArrowUp')).toEqual(at(0, 2));
   });
 
+  it('follows the stack with Up and Down when the series are stacked, the first at the bottom', () => {
+    const stacked = { ...grid(), stacked: true };
+    expect(movePoint(stacked, at(0, 2), 'ArrowUp')).toEqual(at(1, 2));
+    expect(movePoint(stacked, at(1, 2), 'ArrowUp')).toEqual(at(2, 2));
+    expect(movePoint(stacked, at(2, 2), 'ArrowUp')).toEqual(at(2, 2));
+    expect(movePoint(stacked, at(2, 2), 'ArrowDown')).toEqual(at(1, 2));
+    expect(movePoint(stacked, at(0, 2), 'ArrowDown')).toEqual(at(0, 2));
+    // Over gaps and hidden series, as in series order.
+    expect(movePoint({ ...stacked, series: grid([false, true, false]).series }, at(0, 2), 'ArrowUp')).toEqual(at(2, 2));
+  });
+
   it('never wraps around: a key with nowhere to go keeps the point', () => {
     expect(movePoint(grid(), at(1, 3), 'ArrowRight')).toEqual(at(1, 3));
     expect(movePoint(grid(), at(1, 0), 'ArrowLeft')).toEqual(at(1, 0));

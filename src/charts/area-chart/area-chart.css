@@ -1,0 +1,41 @@
+/* AreaChart (ADR-022 §5): each area fades from its colour at 10 % at the top to nothing at the bottom, under a line. */
+@layer nothing.charts {
+  /* The gradient's stops take the series colour where the gradient is declared, inside the series' group. */
+  .nt-area-chart-stop {
+    stop-color: currentColor;
+    stop-opacity: 0;
+  }
+
+  .nt-area-chart-stop[data-stop='start'] {
+    stop-opacity: 0.1;
+  }
+
+  /* Fill patterns over the fade: marks in the series colour on nothing, so overlapping areas stay apart. */
+  .nt-area-chart .nt-chart-fill-base {
+    fill: none;
+  }
+
+  .nt-area-chart .nt-chart-fill-mark {
+    stroke: currentColor;
+    stroke-opacity: 0.45;
+    stroke-width: 1px;
+  }
+
+  .nt-area-chart .nt-chart-fill-mark[data-dots] {
+    stroke-width: 2px;
+  }
+
+  /* The swatch is too small for a fade: a flat tint, then the pattern and the edge, as in the plot. */
+  .nt-area-chart .nt-chart-swatch .nt-area-chart-fill {
+    fill: currentColor;
+    fill-opacity: 0.2;
+  }
+
+  /* System colours (the series' colour is CanvasText there): the marks at full strength carry the series. */
+  @media (forced-colors: active) {
+    .nt-area-chart .nt-chart-fill-mark {
+      stroke: currentColor;
+      stroke-opacity: 1;
+    }
+  }
+}
