@@ -53,7 +53,10 @@ export interface LineChartProps<Datum extends object> extends Omit<
   title: string;
   /** Says what the chart shows or what to see in it: shown under the title and its accessible description. */
   description?: string | undefined;
-  /** Locale of the numbers and dates, as `Intl` takes it. Defaults to the runtime's: set it when rendering on the server. */
+  /**
+   * Locale of the numbers and dates, as `Intl` takes it. Defaults to `'en-US'`, not the runtime's, so the server and
+   * the browser render the same labels.
+   */
   locale?: string | readonly string[] | undefined;
   /** `Intl` options of the values and of the x values. */
   format?: LineChartFormat | undefined;
@@ -62,6 +65,9 @@ export interface LineChartProps<Datum extends object> extends Omit<
   /** How the line joins the points. */
   curve?: LineChartCurve | undefined;
 }
+
+/** A fixed default, like Sparkline's: the runtime's locale may differ between the server and the browser. */
+const DEFAULT_LOCALE = 'en-US';
 
 const CURVES = { linear: curveLinear, monotone: curveMonotoneX, step: curveStep } as const;
 
@@ -82,7 +88,7 @@ export function LineChart<Datum extends object>({
   series,
   title,
   description,
-  locale,
+  locale = DEFAULT_LOCALE,
   format,
   height = 240,
   curve = 'monotone',

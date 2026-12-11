@@ -51,7 +51,8 @@ ADR-021 (version ranges) and ADR-022 (charts).
   - **Scales from the data.** The first usable x value picks the scale: a `Date` gives a UTC time scale (`scaleUtc`), a
     number a linear one, a string a band scale with points in the middle of their band. Time and linear axes are
     sorted by x; a band axis keeps data order. The y scale is linear, nice, and includes zero. Dates are formatted in
-    UTC by default, with options sized to the tick step, so the server and the browser print the same labels.
+    UTC by default, with options sized to the tick step, and the locale defaults to `en-US` (as Sparkline's): the
+    server and the browser print the same labels.
   - **Ticks without a DOM.** A label's width is estimated from its characters at the tick font size (12px, ui's
     `--nt-text-xs`): 0.6em for tabular digits, a wide average for the rest. A continuous axis asks d3 for fewer and
     fewer nice ticks until no two labels come closer than 8px, then keeps every k-th; a band axis keeps every k-th

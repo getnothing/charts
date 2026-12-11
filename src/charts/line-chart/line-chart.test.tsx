@@ -117,6 +117,12 @@ describe('LineChart', () => {
       expect(labels).toContain('€2,000');
     });
 
+    it("formats in en-US by default, not the runtime's locale, so the server and the browser agree", () => {
+      render(<Chart locale={undefined} />);
+      expect(texts('.nt-chart-axis[data-axis="y"] .nt-chart-tick')).toContain('1,000');
+      expect(texts('.nt-chart-axis[data-axis="x"] .nt-chart-tick')[0]).toBe('Jan');
+    });
+
     it('labels dates on a UTC time axis', () => {
       render(<Chart />);
       expect(screen.getByRole('group')).toHaveAttribute('data-x-scale', 'time');

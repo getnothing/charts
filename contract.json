@@ -432,6 +432,7 @@
       "parent": "part line-chart/LineChart",
       "detail": {
         "type": "string | readonly string[]",
+        "default": "'en-US'",
         "required": false
       }
     },

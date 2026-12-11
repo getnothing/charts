@@ -50,8 +50,9 @@ export const meta: ChartMeta = {
         {
           name: 'locale',
           type: 'string | readonly string[]',
+          default: "'en-US'",
           description:
-            "Locale of the numbers and dates, as `Intl` takes it. Defaults to the runtime's: set it on the server.",
+            'Locale of the numbers and dates, as `Intl` takes it. A fixed default, so the server and the browser agree.',
         },
         {
           name: 'format',

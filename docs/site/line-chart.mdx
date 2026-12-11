@@ -67,7 +67,7 @@ above the plot.
   `Intl.NumberFormat` options for numbers (`{ useGrouping: false }` for years).
 - Dates are read in UTC, unless `format.x.timeZone` says otherwise, and their labels follow the tick step: years,
   months, days or hours.
-- `locale` defaults to the runtime's. Set it when rendering on the server, so the server and the browser agree.
+- `locale` defaults to `'en-US'`, not the runtime's, so the server and the browser print the same labels.
 
 ## Look
 
@@ -107,7 +107,7 @@ lays the chart out again, so tick text is never stretched. `height` sets the hei
 | `series`      | `readonly { key; label; color?: 1 \| 2 \| 3 \| 4 \| 5 }[]`   | (required)   | The lines, in order.                           |
 | `title`       | `string`                                                     | (required)   | The chart's name, shown above it.              |
 | `description` | `string`                                                     |              | What it shows, shown under the title.          |
-| `locale`      | `string \| readonly string[]`                                |              | Locale of numbers and dates.                   |
+| `locale`      | `string \| readonly string[]`                                | `'en-US'`    | Locale of numbers and dates.                   |
 | `format`      | `{ value?: NumberFormatOptions; x?: DateTimeFormatOptions }` |              | `Intl` options of the values and the x values. |
 | `height`      | `number`                                                     | `240`        | Height in px, x labels included.               |
 | `curve`       | `'linear' \| 'monotone' \| 'step'`                           | `'monotone'` | How the line joins the points.                 |
