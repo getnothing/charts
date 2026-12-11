@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
@@ -15,6 +15,21 @@ describe('package entry', () => {
       .filter((key) => key.startsWith('export '))
       .map((key) => key.slice(`export ${contract.package}#`.length));
     expect(Object.keys(entry).filter((name) => !listed.includes(name))).toEqual([]);
+  });
+});
+
+describe('engine types (ADR-022 §1)', () => {
+  it('never appear in a chart module or the frame: d3 is imported for values only', () => {
+    const files = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' }).filter(
+      (file) => /^(charts|cartesian)\b.*\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    const leaking = files.filter((file) =>
+      /import\s+type\b[^;]*from\s+['"]d3-|import\s*\{[^}]*\btype\s[^}]*\}\s*from\s+['"]d3-|\bd3[A-Z]\w*\./.test(
+        readFileSync(join(import.meta.dirname, file), 'utf8'),
+      ),
+    );
+    expect(leaking).toEqual([]);
   });
 });
 

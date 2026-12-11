@@ -1,0 +1,148 @@
+/* The cartesian frame shared by Line, Area and Bar (ADR-022 §5): no axis or tick lines, a dashed horizontal grid. */
+@layer nothing.charts {
+  .nt-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--nt-text);
+  }
+
+  .nt-chart-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .nt-chart-title {
+    font-size: var(--nt-text-sm);
+    font-weight: 500;
+    line-height: var(--nt-leading-snug);
+  }
+
+  .nt-chart-description {
+    font-size: var(--nt-text-sm);
+    line-height: var(--nt-leading-normal);
+    color: var(--nt-text-muted);
+  }
+
+  /* The element the chart measures: as wide as its container, whatever the SVG's width before the first measure. */
+  .nt-chart-plot {
+    min-inline-size: 0;
+  }
+
+  /* Drawn at a width in px; until the first measure, a narrower container scales it down instead of cropping it. */
+  .nt-chart-svg {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .nt-chart-grid-line {
+    stroke: var(--nt-border);
+    stroke-opacity: 0.5;
+    stroke-width: 1px;
+    stroke-dasharray: var(--nt-chart-grid-dash);
+    shape-rendering: crispEdges;
+  }
+
+  .nt-chart-tick {
+    font-size: var(--nt-text-xs);
+    font-variant-numeric: tabular-nums;
+    fill: var(--nt-text-subtle);
+  }
+
+  .nt-chart-axis[data-axis='y'] .nt-chart-tick {
+    text-anchor: end;
+  }
+
+  .nt-chart-axis[data-axis='x'] .nt-chart-tick {
+    text-anchor: middle;
+  }
+
+  /* The series colour: ui's chart tokens. `color` on the series, or on an ancestor class, overrides it. */
+  .nt-chart-series {
+    color: var(--nt-chart-1);
+  }
+
+  .nt-chart-series[data-series='2'] {
+    color: var(--nt-chart-2);
+  }
+
+  .nt-chart-series[data-series='3'] {
+    color: var(--nt-chart-3);
+  }
+
+  .nt-chart-series[data-series='4'] {
+    color: var(--nt-chart-4);
+  }
+
+  .nt-chart-series[data-series='5'] {
+    color: var(--nt-chart-5);
+  }
+
+  .nt-chart-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--nt-chart-stroke-width);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Dash arrays (ADR-022 §4), drawn with round caps: each dash grows by a stroke width, each gap shrinks by one. */
+  .nt-chart-series[data-pattern='dashed'] .nt-chart-line {
+    stroke-dasharray: 5 5;
+  }
+
+  .nt-chart-series[data-pattern='dotted'] .nt-chart-line {
+    stroke-dasharray: 0 4;
+  }
+
+  .nt-chart-series[data-pattern='dash-dot'] .nt-chart-line {
+    stroke-dasharray: 8 4 0 4;
+  }
+
+  .nt-chart-series[data-pattern='long-dash'] .nt-chart-line {
+    stroke-dasharray: 12 5;
+  }
+
+  /* Filled shapes with a ring of the page colour, so a marker stays apart from the line under it. */
+  .nt-chart-marker {
+    fill: currentColor;
+    stroke: var(--nt-background);
+    stroke-width: 1px;
+  }
+
+  .nt-chart-series[data-marker='cross'] .nt-chart-marker {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--nt-chart-stroke-width);
+    stroke-linecap: round;
+  }
+
+  /* System colours: the dash arrays and marker shapes carry the series. As specific as the rules they must beat. */
+  @media (forced-colors: active) {
+    .nt-chart-series[data-series] {
+      color: CanvasText;
+    }
+
+    .nt-chart-grid-line {
+      stroke: GrayText;
+      stroke-opacity: 1;
+    }
+
+    .nt-chart-tick {
+      fill: CanvasText;
+    }
+
+    .nt-chart-marker {
+      stroke: Canvas;
+    }
+
+    .nt-chart-series[data-marker='cross'] .nt-chart-marker {
+      stroke: CanvasText;
+    }
+  }
+}

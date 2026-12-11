@@ -320,6 +320,66 @@ describe('buildContract', () => {
     expect(() => buildContract(fixture({ metas: [broken] }))).toThrow(/invalid sources/);
   });
 
+  it('lists the elements of a part: their class under the part, their data attributes under the class', () => {
+    const withElements: ChartMeta = {
+      ...sparkline,
+      parts: [
+        {
+          ...sparkline.parts[0]!,
+          elements: [
+            { className: 'nt-sparkline-line', element: 'path', description: 'Line.' },
+            {
+              className: 'nt-chart-series',
+              element: 'g',
+              description: 'Series.',
+              dataAttributes: [{ name: 'data-pattern', values: 'solid | dashed', description: 'Dash.' }],
+            },
+          ],
+        },
+      ],
+    };
+    const { entries } = buildContract(fixture({ metas: [withElements] }));
+    expect(entries['class sparkline/Sparkline .nt-sparkline-line']).toEqual({
+      kind: 'class',
+      status: 'experimental',
+      parent: 'part sparkline/Sparkline',
+    });
+    expect(entries['data sparkline/Sparkline .nt-chart-series[data-pattern]']).toMatchObject({
+      parent: 'class sparkline/Sparkline .nt-chart-series',
+    });
+    expect(entries['data-value sparkline/Sparkline .nt-chart-series[data-pattern=dashed]']).toMatchObject({
+      parent: 'data sparkline/Sparkline .nt-chart-series[data-pattern]',
+    });
+  });
+
+  it('refuses element classes outside the chart and the frame, twice-listed ones and bad attributes', () => {
+    const element = { element: 'g', description: 'An element.' };
+    const broken: ChartMeta = {
+      ...sparkline,
+      parts: [
+        {
+          ...sparkline.parts[0]!,
+          elements: [
+            { ...element, className: 'nt-sparkline' },
+            { ...element, className: 'nt-bar-chart-bar' },
+            { ...element, className: 'nt-chart-grid' },
+            {
+              ...element,
+              className: 'nt-chart-grid',
+              dataAttributes: [{ name: 'axis', values: 'x', description: '' }],
+            },
+          ],
+        },
+      ],
+    };
+    expect(validateSources(fixture({ metas: [broken] }))).toEqual([
+      "charts/sparkline/Sparkline .nt-sparkline: the part's own class is not an element",
+      'charts/sparkline/Sparkline .nt-bar-chart-bar: an element class must be nt-sparkline-<name> or nt-chart-<name>',
+      'charts/sparkline/Sparkline .nt-chart-grid: listed twice',
+      'charts/sparkline/Sparkline .nt-chart-grid[axis]: must start with data-',
+    ]);
+  });
+
   it('checks deprecation fields', () => {
     const tokens = [
       {
