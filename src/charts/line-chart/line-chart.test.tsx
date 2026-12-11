@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -11,6 +12,7 @@ import { LineChart } from './line-chart.tsx';
 import type { LineChartProps } from './line-chart.tsx';
 
 const css = readFileSync(join(import.meta.dirname, '..', '..', 'cartesian', 'cartesian.css'), 'utf8');
+const interactionCss = readFileSync(join(import.meta.dirname, '..', '..', 'cartesian', 'interaction.css'), 'utf8');
 
 interface Row {
   month: Date;
@@ -40,6 +42,7 @@ const query = <T extends Element>(selector: string): T => {
   if (!element) throw new Error(`nothing matches ${selector}`);
   return element;
 };
+const chart = (): HTMLElement => screen.getByRole('group', { name: 'Revenue and costs' });
 const all = (selector: string): Element[] => [...document.querySelectorAll(selector)];
 const texts = (selector: string): string[] => all(selector).map((element) => element.textContent);
 
@@ -87,13 +90,16 @@ describe('LineChart', () => {
 
     it('has no description when none is given', () => {
       render(<Chart />);
-      expect(screen.getByRole('group')).not.toHaveAttribute('aria-describedby');
+      expect(chart()).not.toHaveAttribute('aria-describedby');
       expect(document.querySelector('.nt-chart-description')).toBeNull();
     });
 
-    it('hides the drawing until points have names (UIL-182)', () => {
+    it('shows assistive technology the named points only, not the drawing around them', () => {
       render(<Chart />);
-      expect(query('svg.nt-chart-svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(query('svg.nt-chart-svg')).toHaveAttribute('role', 'none');
+      for (const part of all('.nt-chart-grid, .nt-chart-axis, .nt-chart-marks'))
+        expect(part).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByRole('group', { name: 'Data points' })).toBeInTheDocument();
     });
   });
 
@@ -134,7 +140,7 @@ describe('LineChart', () => {
 
     it('labels dates on a UTC time axis', () => {
       render(<Chart />);
-      expect(screen.getByRole('group')).toHaveAttribute('data-x-scale', 'time');
+      expect(chart()).toHaveAttribute('data-x-scale', 'time');
       expect(texts('.nt-chart-axis[data-axis="x"] .nt-chart-tick')).toEqual(['Jan', 'Feb', 'Mar', 'Apr']);
     });
 
@@ -150,9 +156,9 @@ describe('LineChart', () => {
           series={[{ key: 'y', label: 'Y' }]}
         />,
       );
-      expect(screen.getByRole('group')).toHaveAttribute('data-x-scale', 'linear');
+      expect(screen.getByRole('group', { name: 'T' })).toHaveAttribute('data-x-scale', 'linear');
       rerender(<Chart x="label" />);
-      expect(screen.getByRole('group')).toHaveAttribute('data-x-scale', 'band');
+      expect(chart()).toHaveAttribute('data-x-scale', 'band');
       expect(texts('.nt-chart-axis[data-axis="x"] .nt-chart-tick')).toEqual(['Jan', 'Feb', 'Mar', 'Apr']);
     });
   });
@@ -160,21 +166,21 @@ describe('LineChart', () => {
   describe('series', () => {
     it('draws one line per series, with its own colour, dash array and marker', () => {
       render(<Chart />);
-      const groups = all('.nt-chart-series');
+      const groups = all('.nt-chart-marks .nt-chart-series');
       expect(groups.map((group) => group.getAttribute('data-series'))).toEqual(['1', '2']);
       expect(groups.map((group) => group.getAttribute('data-pattern'))).toEqual(['solid', 'dashed']);
       expect(groups.map((group) => group.getAttribute('data-marker'))).toEqual(['circle', 'square']);
-      expect(all('.nt-chart-line')).toHaveLength(2);
+      expect(all('.nt-chart-marks .nt-chart-line')).toHaveLength(2);
     });
 
     it('takes a series colour, and starts the patterns over after five series', () => {
       const many = Array.from({ length: 6 }, () => ({ key: 'costs' as const, label: 'Costs' }));
       render(<Chart series={[...many.slice(0, 5), { ...many[5]!, color: 3 }]} />);
-      const sixth = all('.nt-chart-series')[5];
+      const sixth = all('.nt-chart-marks .nt-chart-series')[5];
       expect(sixth).toHaveAttribute('data-series', '3');
       expect(sixth).toHaveAttribute('data-pattern', 'solid');
       expect(sixth).toHaveAttribute('data-marker', 'circle');
-      expect(all('.nt-chart-series').map((group) => group.getAttribute('data-pattern'))).toEqual([
+      expect(all('.nt-chart-marks .nt-chart-series').map((group) => group.getAttribute('data-pattern'))).toEqual([
         'solid',
         'dashed',
         'dotted',
@@ -188,35 +194,35 @@ describe('LineChart', () => {
       const gappy = rows.map((row, index) => ({ ...row, revenue: index === 1 ? null : row.revenue }));
       render(<Chart data={gappy} series={[series[0]!]} curve="linear" />);
       // Jan alone, then Mar to Apr.
-      expect(query('.nt-chart-line').getAttribute('d')?.match(/M/g)).toHaveLength(2);
-      expect(query('.nt-chart-marker').getAttribute('d')?.match(/M/g)).toHaveLength(3);
+      expect(query('.nt-chart-marks .nt-chart-line').getAttribute('d')?.match(/M/g)).toHaveLength(2);
+      expect(query('.nt-chart-marks .nt-chart-marker').getAttribute('d')?.match(/M/g)).toHaveLength(3);
     });
 
     it('drops markers when points crowd, except on isolated points', () => {
       const dense = Array.from({ length: 200 }, (_, index) => ({ x: index, y: index }));
       const { rerender } = render(<LineChart title="Dense" data={dense} x="x" series={[{ key: 'y', label: 'Y' }]} />);
-      expect(document.querySelector('.nt-chart-marker')).toBeNull();
+      expect(document.querySelector('.nt-chart-marks .nt-chart-marker')).toBeNull();
       // 6 has no neighbour: without its marker it would not show at all.
       const holed = dense.map((datum) => ({ ...datum, y: datum.x === 5 || datum.x === 7 ? null : datum.y }));
       rerender(<LineChart title="Dense" data={holed} x="x" series={[{ key: 'y', label: 'Y' }]} />);
-      expect(query('.nt-chart-marker').getAttribute('d')?.match(/M/g)).toHaveLength(1);
+      expect(query('.nt-chart-marks .nt-chart-marker').getAttribute('d')?.match(/M/g)).toHaveLength(1);
     });
 
     it('draws the curve asked for', () => {
       const { rerender } = render(<Chart />);
-      expect(screen.getByRole('group')).toHaveAttribute('data-curve', 'monotone');
-      expect(query('.nt-chart-line').getAttribute('d')).toContain('C');
+      expect(chart()).toHaveAttribute('data-curve', 'monotone');
+      expect(query('.nt-chart-marks .nt-chart-line').getAttribute('d')).toContain('C');
       rerender(<Chart curve="linear" />);
-      expect(query('.nt-chart-line').getAttribute('d')).toMatch(/^M[\d.,]+(L[\d.,]+)+$/);
+      expect(query('.nt-chart-marks .nt-chart-line').getAttribute('d')).toMatch(/^M[\d.,]+(L[\d.,]+)+$/);
       rerender(<Chart curve="step" />);
-      expect(query('.nt-chart-line').getAttribute('d')).toMatch(/H|V|L/);
+      expect(query('.nt-chart-marks .nt-chart-line').getAttribute('d')).toMatch(/H|V|L/);
     });
 
     it('draws only the frame without values', () => {
       render(<Chart data={[]} />);
-      expect(screen.getByRole('group')).toHaveAttribute('data-empty', '');
+      expect(chart()).toHaveAttribute('data-empty', '');
       expect(all('.nt-chart-grid-line').length).toBeGreaterThan(0);
-      expect(document.querySelector('.nt-chart-marker')).toBeNull();
+      expect(document.querySelector('.nt-chart-marks .nt-chart-marker')).toBeNull();
     });
 
     it('passes native props and merges the class name', () => {
@@ -241,7 +247,9 @@ describe('LineChart', () => {
         root = hydrateRoot(container, element, { onRecoverableError: (error) => errors.push(error) });
       });
       expect(errors).toEqual([]);
-      expect(container.innerHTML).toBe(html);
+      // Hydrated as rendered, then RovingFocus moved the tab stop from the points' group to the first point.
+      expect(container.querySelector('.nt-chart-points')).toHaveAttribute('tabindex', '-1');
+      expect(container.querySelector('[data-point="0-0"]')).toHaveAttribute('tabindex', '0');
       act(() => root?.unmount());
       container.remove();
     });
@@ -253,7 +261,7 @@ describe('LineChart', () => {
       observer.resize(320);
       expect(query('svg.nt-chart-svg')).toHaveAttribute('width', '320');
       expect(query('svg.nt-chart-svg')).toHaveAttribute('viewBox', '0 0 320 240');
-      expect(screen.getByRole('group')).toHaveAttribute('data-measured', '');
+      expect(chart()).toHaveAttribute('data-measured', '');
       const gridRight = Number(query('.nt-chart-grid-line').getAttribute('x2'));
       expect(gridRight).toBeLessThanOrEqual(320);
       // A hidden container measures 0: the last layout stays.
@@ -291,6 +299,266 @@ describe('LineChart', () => {
       expect(forced).toMatch(/\.nt-chart-series\[data-series\] \{\s*color: CanvasText;/);
       expect(forced).toContain('stroke: GrayText');
       expect(forced).toMatch(/\.nt-chart-tick \{\s*fill: CanvasText;/);
+    });
+  });
+
+  describe('patterns', () => {
+    const looks = () =>
+      all('.nt-chart-marks .nt-chart-series').map(
+        (group) => `${group.getAttribute('data-pattern')}/${group.getAttribute('data-marker')}`,
+      );
+
+    it('gives each series its own pattern by default when there is more than one', () => {
+      render(<Chart />);
+      expect(looks()).toEqual(['solid/circle', 'dashed/square']);
+      expect(chart()).toHaveAttribute('data-patterns', '');
+    });
+
+    it('leaves a single series plain by default, and patterns it with "always"', () => {
+      const { rerender } = render(<Chart series={[series[1]!]} />);
+      expect(chart()).not.toHaveAttribute('data-patterns');
+      rerender(<Chart series={[series[1]!]} patterns="always" />);
+      expect(chart()).toHaveAttribute('data-patterns', '');
+    });
+
+    it('draws every series solid with circle markers with "never"', () => {
+      render(<Chart patterns="never" />);
+      expect(looks()).toEqual(['solid/circle', 'solid/circle']);
+      expect(chart()).not.toHaveAttribute('data-patterns');
+    });
+  });
+
+  describe('legend', () => {
+    it('has one button per series, pressed while the series shows, with its swatch', () => {
+      render(<Chart />);
+      const list = screen.getByRole('list', { name: 'Legend' });
+      const buttons = within(list).getAllByRole('button');
+      expect(buttons.map((button) => button.textContent)).toEqual(['Revenue', 'Costs']);
+      for (const button of buttons) expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(buttons[1]?.querySelector('.nt-chart-series')).toHaveAttribute('data-pattern', 'dashed');
+    });
+
+    it('toggles a series with a click, Enter or Space, and dims it', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      const revenue = screen.getByRole('button', { name: 'Revenue' });
+      const marks = () => all('.nt-chart-marks .nt-chart-series');
+      await user.click(revenue);
+      expect(revenue).toHaveAttribute('aria-pressed', 'false');
+      expect(marks()[0]).toHaveAttribute('data-hidden', '');
+      revenue.focus();
+      await user.keyboard('{Enter}');
+      expect(revenue).toHaveAttribute('aria-pressed', 'true');
+      expect(marks()[0]).not.toHaveAttribute('data-hidden');
+      await user.keyboard(' ');
+      expect(revenue).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('keeps the last visible series on: aria-disabled, focusable, and says why', async () => {
+      const user = userEvent.setup();
+      render(<Chart labels={{ lastVisible: 'One series stays.' }} />);
+      const costs = screen.getByRole('button', { name: 'Costs' });
+      expect(costs).not.toHaveAttribute('aria-disabled');
+      await user.click(screen.getByRole('button', { name: 'Revenue' }));
+      expect(costs).toHaveAttribute('aria-disabled', 'true');
+      expect(costs).not.toBeDisabled();
+      expect(costs).toHaveAccessibleDescription('One series stays.');
+      await user.click(costs);
+      expect(costs).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('shows no legend for a single series', () => {
+      render(<Chart series={[series[0]!]} />);
+      expect(screen.queryByRole('list')).toBeNull();
+    });
+  });
+
+  describe('data points', () => {
+    const focused = () => document.activeElement;
+
+    it('is one tab stop, named with the x value and every visible series value', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      const points = screen.getByRole('group', { name: 'Data points' });
+      expect(within(points).getAllByRole('img')).toHaveLength(8);
+      await user.click(screen.getByRole('button', { name: 'Costs' }));
+      await user.click(screen.getByRole('button', { name: 'Costs' }));
+      await user.tab();
+      expect(focused()).toHaveAccessibleName('January 2026: Revenue 1,200; Costs 800');
+      expect(focused()).toHaveClass('nt-chart-point');
+      await user.tab();
+      expect(focused()).toBe(screen.getByRole('button', { name: 'Show data' }));
+      await user.tab({ shift: true });
+      expect(focused()).toHaveAccessibleName('January 2026: Revenue 1,200; Costs 800');
+    });
+
+    it('moves along x with Left and Right, and to the ends with Home and End', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      act(() => query<SVGElement>('[data-point="0-0"]').focus());
+      await user.keyboard('{ArrowRight}');
+      expect(focused()).toHaveAccessibleName('February 2026: Revenue 1,500; Costs 900');
+      await user.keyboard('{End}');
+      expect(focused()).toHaveAttribute('data-point', '0-3');
+      await user.keyboard('{ArrowRight}');
+      expect(focused()).toHaveAttribute('data-point', '0-3');
+      await user.keyboard('{Home}');
+      expect(focused()).toHaveAttribute('data-point', '0-0');
+      await user.keyboard('{ArrowLeft}');
+      expect(focused()).toHaveAttribute('data-point', '0-0');
+    });
+
+    it('moves between series with Up and Down', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      act(() => query<SVGElement>('[data-point="0-2"]').focus());
+      await user.keyboard('{ArrowDown}');
+      expect(focused()).toHaveAttribute('data-point', '1-2');
+      await user.keyboard('{ArrowDown}');
+      expect(focused()).toHaveAttribute('data-point', '1-2');
+      await user.keyboard('{ArrowUp}');
+      expect(focused()).toHaveAttribute('data-point', '0-2');
+      // The tab stop follows the focus.
+      expect(focused()).toHaveAttribute('tabindex', '0');
+      expect(query('[data-point="0-0"]')).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('skips gaps and hidden series, and leaves hidden series out of the names', async () => {
+      const user = userEvent.setup();
+      const gappy = rows.map((row, index) => ({ ...row, revenue: index === 1 ? null : row.revenue }));
+      render(<Chart data={gappy} />);
+      act(() => query<SVGElement>('[data-point="0-0"]').focus());
+      await user.keyboard('{ArrowRight}');
+      expect(focused()).toHaveAttribute('data-point', '0-2');
+      expect(query('[data-point="1-1"]')).toHaveAccessibleName('February 2026: Costs 900');
+      await user.click(screen.getByRole('button', { name: 'Revenue' }));
+      expect(document.querySelector('[data-point^="0-"]')).toBeNull();
+      expect(query('[data-point="1-0"]')).toHaveAccessibleName('January 2026: Costs 800');
+    });
+
+    it('formats the names like the chart', () => {
+      render(<Chart format={{ value: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 } }} />);
+      expect(query('[data-point="1-3"]')).toHaveAccessibleName('April 2026: Revenue €1,800; Costs €1,000');
+    });
+  });
+
+  describe('tooltip', () => {
+    const tooltip = () => document.querySelector('.nt-chart-tooltip');
+    const rowsOf = () => all('.nt-chart-tooltip-row').map((row) => row.textContent);
+
+    it('opens on focus with the x value and each visible series, aria-hidden, and Escape hides it', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      expect(tooltip()).toBeNull();
+      act(() => query<SVGElement>('[data-point="1-1"]').focus());
+      expect(tooltip()).toHaveAttribute('aria-hidden', 'true');
+      expect(tooltip()).toHaveClass('nt-popover-content');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('February 2026');
+      expect(rowsOf()).toEqual(['Revenue1,500', 'Costs900']);
+      expect(query('.nt-chart-tooltip-row[data-active]')).toHaveTextContent('Costs');
+      await user.keyboard('{Escape}');
+      expect(tooltip()).toBeNull();
+      // Moving on opens it again.
+      await user.keyboard('{ArrowRight}');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('March 2026');
+    });
+
+    it('opens the same tooltip on hover as on focus, and closes when the pointer leaves', () => {
+      render(<Chart />);
+      const point = query<SVGCircleElement>('[data-point="1-2"]');
+      act(() => point.focus());
+      const onFocus = tooltip()?.innerHTML;
+      act(() => point.blur());
+      expect(tooltip()).toBeNull();
+      // jsdom lays nothing out: the SVG box is empty, so client coordinates are the drawing's.
+      const layer = query('.nt-chart-interaction');
+      fireEvent.pointerMove(layer, {
+        clientX: Number(point.getAttribute('cx')) + 3,
+        clientY: Number(point.getAttribute('cy')) - 2,
+      });
+      expect(tooltip()?.innerHTML).toBe(onFocus);
+      expect(query('.nt-chart-cursor')).toHaveAttribute('x1', point.getAttribute('cx'));
+      fireEvent.pointerLeave(layer);
+      expect(tooltip()).toBeNull();
+    });
+
+    it('takes the series nearest the pointer on hover', () => {
+      render(<Chart />);
+      const revenue = query('[data-point="0-3"]');
+      fireEvent.pointerMove(query('.nt-chart-interaction'), {
+        clientX: Number(revenue.getAttribute('cx')),
+        clientY: Number(revenue.getAttribute('cy')) + 4,
+      });
+      expect(query('.nt-chart-tooltip-row[data-active]')).toHaveTextContent('Revenue');
+      expect(all('.nt-chart-active-point')).toHaveLength(2);
+    });
+  });
+
+  describe('data table', () => {
+    it('is a closed "Show data" disclosure that renders a real table', async () => {
+      const user = userEvent.setup();
+      render(<Chart format={{ value: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 } }} />);
+      const toggle = screen.getByRole('button', { name: 'Show data' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('table')).toBeNull();
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const table = screen.getByRole('table', { name: 'Revenue and costs' });
+      expect(toggle).toHaveAttribute('aria-controls', table.parentElement?.id);
+      expect(
+        within(table)
+          .getAllByRole('columnheader')
+          .map((cell) => cell.textContent),
+      ).toEqual(['month', 'Revenue', 'Costs']);
+      expect(
+        within(table)
+          .getAllByRole('rowheader')
+          .map((cell) => cell.textContent),
+      ).toEqual(['January 2026', 'February 2026', 'March 2026', 'April 2026']);
+      expect(
+        within(table)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ).toEqual(['€1,200', '€800', '€1,500', '€900', '€1,100', '€950', '€1,800', '€1,000']);
+      await user.click(toggle);
+      expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('takes its words from labels, and leaves a gap empty', async () => {
+      const user = userEvent.setup();
+      const gappy = rows.map((row, index) => ({ ...row, revenue: index === 1 ? null : row.revenue }));
+      render(<Chart data={gappy} labels={{ showData: 'Données', x: 'Mois' }} />);
+      await user.click(screen.getByRole('button', { name: 'Données' }));
+      const table = screen.getByRole('table');
+      expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent('Mois');
+      expect(within(table).getAllByRole('row')[2]?.textContent).toBe('February 2026900');
+    });
+  });
+
+  describe('interaction styles', () => {
+    const rule = (selector: string): string => {
+      const start = interactionCss.indexOf(`${selector} {`);
+      if (start < 0) throw new Error(`no rule for ${selector}`);
+      return interactionCss.slice(start, interactionCss.indexOf('}', start));
+    };
+
+    it('dims a series toggled off to 30 %', () => {
+      expect(rule('.nt-chart-series[data-hidden]')).toContain('opacity: 0.3');
+    });
+
+    it("rings the focused point with ui's focus tokens", () => {
+      expect(rule('.nt-chart-point:focus-visible')).toMatch(
+        /stroke: var\(--nt-focus-ring-color\);\s*stroke-width: var\(--nt-focus-ring-width\);/,
+      );
+    });
+
+    it('sets tooltip values in tabular numbers, right-aligned, and exits in 50 ms from the motion tokens', () => {
+      expect(rule('.nt-chart-tooltip-value')).toMatch(/tabular-nums[\s\S]*text-align: end/);
+      // --nt-duration-normal is 160ms by default: 160 × 0.3125 = 50.
+      expect(rule('.nt-chart-tooltip')).toContain(
+        '--nt-chart-tooltip-exit-duration: calc(var(--nt-duration-normal) * 0.3125)',
+      );
+      expect(rule(".nt-chart-tooltip[data-state='closed']")).toContain('var(--nt-chart-tooltip-exit-duration)');
     });
   });
 });

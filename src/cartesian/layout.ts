@@ -51,6 +51,11 @@ export interface CartesianLayout {
   xTicks: AxisTick[];
   yTicks: AxisTick[];
   formatX: (value: XValue) => string;
+  /**
+   * Formats one x value in full, for a point's name, the tooltip and the data table: dates are sized to the spacing of
+   * the data (a month and its year for monthly data), not to the tick step. `format.x` wins when given.
+   */
+  formatPoint: (value: unknown) => string;
   formatValue: (value: number) => string;
 }
 
@@ -98,13 +103,21 @@ function dateOptions(step: number, years: number): Intl.DateTimeFormatOptions {
   return { hour: 'numeric', minute: '2-digit' };
 }
 
+/** Date options of one point, sized to the smallest spacing between the data's x values. */
+function pointDateOptions(spacing: number): Intl.DateTimeFormatOptions {
+  if (spacing >= 360 * DAY) return { year: 'numeric' };
+  if (spacing >= 28 * DAY) return { month: 'long', year: 'numeric' };
+  if (spacing >= DAY) return { dateStyle: 'medium' };
+  return { dateStyle: 'medium', timeStyle: 'short' };
+}
+
 function xFormatter(
   kind: XScaleKind,
   locale: Locale,
   options: CartesianFormat['x'],
   step: number,
   domain: [number, number],
-): (value: XValue) => string {
+): (value: unknown) => string {
   if (kind === 'time') {
     const years = new Date(domain[1]).getUTCFullYear() - new Date(domain[0]).getUTCFullYear() + 1;
     const format = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...(options ?? dateOptions(step, years)) });
@@ -217,7 +230,8 @@ export function layoutCartesian({ xValues, yValues, width, height, locale, forma
   let x: (value: unknown) => number | undefined;
   let xTicks: AxisTick[];
   let step: number;
-  let formatX: (value: XValue) => string;
+  let formatX: (value: unknown) => string;
+  let formatPoint: (value: unknown) => string;
 
   if (xKind === 'band') {
     const categories = xValues.map(bandKey);
@@ -232,6 +246,7 @@ export function layoutCartesian({ xValues, yValues, width, height, locale, forma
     step = band.step();
     x = (value) => centre(bandKey(value));
     formatX = xFormatter(xKind, locale, format?.x, 0, [0, 0]);
+    formatPoint = formatX;
     xTicks = thinTicks(
       domain.map((key) => {
         const label = formatX(key);
@@ -290,6 +305,18 @@ export function layoutCartesian({ xValues, yValues, width, height, locale, forma
     );
     xTicks = fitted.ticks;
     formatX = fitted.format;
+    if (xKind === 'time' && !format?.x) {
+      let spacing = Infinity;
+      for (let at = 1; at < keyed.length; at++) {
+        const gap = (keyed[at]?.key ?? 0) - (keyed[at - 1]?.key ?? 0);
+        if (gap > 0 && gap < spacing) spacing = gap;
+      }
+      const point = new Intl.DateTimeFormat(locale, {
+        timeZone: 'UTC',
+        ...pointDateOptions(Number.isFinite(spacing) ? spacing : DAY),
+      });
+      formatPoint = (value) => (isDate(value) || isNumber(value) ? point.format(value) : String(value));
+    } else formatPoint = formatX;
   }
 
   return {
@@ -304,6 +331,7 @@ export function layoutCartesian({ xValues, yValues, width, height, locale, forma
     xTicks,
     yTicks,
     formatX,
+    formatPoint,
     formatValue,
   };
 }

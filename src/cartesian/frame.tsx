@@ -14,8 +14,14 @@ export interface CartesianFrameProps extends Omit<
   layout: CartesianLayout;
   /** Put on the element whose width the chart follows. */
   plotRef: Ref<HTMLDivElement>;
-  /** The marks, drawn over the grid and the ticks. */
+  /** The marks, drawn over the grid and the ticks, then the interaction layer. */
   children: ReactNode;
+  /** The legend, between the header and the plot. */
+  legend?: ReactNode;
+  /** Over the plot, in HTML: the tooltip. */
+  overlay?: ReactNode;
+  /** Under the plot: the data table. */
+  footer?: ReactNode;
 }
 
 /** Half a pixel off the integer grid: a 1px line on whole pixels, not blurred across two. */
@@ -31,6 +37,9 @@ export function CartesianFrame({
   layout,
   plotRef,
   children,
+  legend,
+  overlay,
+  footer,
   className,
   ...props
 }: CartesianFrameProps) {
@@ -58,17 +67,18 @@ export function CartesianFrame({
           </span>
         ) : null}
       </figcaption>
+      {legend}
       <div className="nt-chart-plot" ref={plotRef}>
-        {/* Hidden from assistive technology until the interaction layer (UIL-182) gives the points names. */}
+        {/* No role of its own: only the named data points inside reach assistive technology; the rest is aria-hidden. */}
         <svg
           className="nt-chart-svg"
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
-          aria-hidden="true"
+          role="none"
           focusable="false"
         >
-          <g className="nt-chart-grid">
+          <g className="nt-chart-grid" aria-hidden="true">
             {yTicks.map((tick) => (
               <line
                 key={tick.position}
@@ -80,7 +90,7 @@ export function CartesianFrame({
               />
             ))}
           </g>
-          <g className="nt-chart-axis" data-axis="y">
+          <g className="nt-chart-axis" data-axis="y" aria-hidden="true">
             {yTicks.map((tick) => (
               <text
                 key={tick.position}
@@ -93,7 +103,7 @@ export function CartesianFrame({
               </text>
             ))}
           </g>
-          <g className="nt-chart-axis" data-axis="x">
+          <g className="nt-chart-axis" data-axis="x" aria-hidden="true">
             {xTicks.map((tick) => (
               <text
                 key={tick.position}
@@ -108,7 +118,9 @@ export function CartesianFrame({
           </g>
           {children}
         </svg>
+        {overlay}
       </div>
+      {footer}
     </figure>
   );
 }

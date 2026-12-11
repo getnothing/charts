@@ -1,0 +1,194 @@
+/* The interaction layer of the cartesian charts (ADR-022 §4): legend, data points, tooltip and data table. */
+@layer nothing.charts {
+  /* Legend: one ui Button per series, in a list that wraps. */
+  .nt-chart-legend-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nt-space-1) var(--nt-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nt-chart-legend-item {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  /* A series toggled off: its swatch dims like its marks; the label stays legible, in the muted text colour. */
+  .nt-chart-legend-button[aria-pressed='false'] {
+    color: var(--nt-text-muted);
+  }
+
+  .nt-chart-legend-button[aria-pressed='false'] .nt-chart-swatch {
+    opacity: 0.3;
+  }
+
+  /* A line sample in the series' colour, dash array and marker shape: the legend's and the tooltip's swatch. */
+  .nt-chart-swatch {
+    display: block;
+    flex: none;
+    overflow: visible;
+  }
+
+  /* A series toggled off dims to 30 %: still there to compare, out of the tooltip and the keyboard path. */
+  .nt-chart-series[data-hidden] {
+    opacity: 0.3;
+  }
+
+  /* The pointer area over the plot: invisible, but it takes the pointer. */
+  .nt-chart-hit {
+    fill: transparent;
+    pointer-events: all;
+  }
+
+  .nt-chart-cursor {
+    stroke: var(--nt-border);
+    stroke-width: 1px;
+    shape-rendering: crispEdges;
+    pointer-events: none;
+  }
+
+  /* The active points, hovered or focused: a larger marker with a ring of the page colour. */
+  .nt-chart-active-point {
+    fill: currentColor;
+    stroke: var(--nt-background);
+    stroke-width: 2px;
+    pointer-events: none;
+  }
+
+  /* The focus targets: invisible until focused from the keyboard, then ringed with ui's focus tokens. */
+  .nt-chart-point {
+    fill: transparent;
+    stroke: none;
+    outline: none;
+  }
+
+  .nt-chart-point:focus-visible {
+    stroke: var(--nt-focus-ring-color);
+    stroke-width: var(--nt-focus-ring-width);
+  }
+
+  /* Tooltip: ui's Popover surface, tighter, never in the pointer's way. Exits in 50 ms at the default motion speed. */
+  .nt-chart-tooltip {
+    --nt-chart-tooltip-exit-duration: calc(var(--nt-duration-normal) * 0.3125);
+
+    min-inline-size: 8rem;
+    padding: var(--nt-space-2) var(--nt-space-3);
+    overflow: visible;
+    font-size: var(--nt-text-xs);
+    line-height: var(--nt-leading-snug);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .nt-chart-tooltip[data-state='open'] {
+    animation: nt-chart-tooltip-in var(--nt-duration-fast) var(--nt-ease-out);
+  }
+
+  .nt-chart-tooltip[data-state='closed'] {
+    animation: nt-chart-tooltip-out var(--nt-chart-tooltip-exit-duration) var(--nt-ease-in) forwards;
+  }
+
+  .nt-chart-tooltip-title {
+    margin-block-end: var(--nt-space-1-5);
+    font-weight: 500;
+  }
+
+  .nt-chart-tooltip-rows {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--nt-space-1) var(--nt-space-2);
+    align-items: center;
+  }
+
+  .nt-chart-tooltip-row {
+    display: contents;
+    color: var(--nt-text-muted);
+  }
+
+  .nt-chart-tooltip-row[data-active] {
+    color: var(--nt-text);
+  }
+
+  .nt-chart-tooltip-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    color: var(--nt-text);
+    text-align: end;
+  }
+
+  /* Data table: the disclosure, then a table that scrolls sideways rather than overflow a narrow screen. */
+  .nt-chart-data {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--nt-space-2);
+    min-inline-size: 0;
+  }
+
+  .nt-chart-table-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .nt-chart-table {
+    border-collapse: collapse;
+    font-size: var(--nt-text-sm);
+    line-height: var(--nt-leading-snug);
+  }
+
+  .nt-chart-table th,
+  .nt-chart-table td {
+    padding: var(--nt-space-1-5) var(--nt-space-3);
+    border-block-end: 1px solid var(--nt-border);
+  }
+
+  .nt-chart-table thead th {
+    font-weight: 500;
+    color: var(--nt-text-muted);
+    text-align: end;
+  }
+
+  .nt-chart-table thead th:first-child,
+  .nt-chart-table th[scope='row'] {
+    text-align: start;
+  }
+
+  .nt-chart-table th[scope='row'] {
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .nt-chart-table td {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  @keyframes nt-chart-tooltip-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes nt-chart-tooltip-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* System colours: the ring in Highlight, the cursor in GrayText, the active points outlined like the markers. */
+  @media (forced-colors: active) {
+    .nt-chart-point:focus-visible {
+      stroke: Highlight;
+    }
+
+    .nt-chart-cursor {
+      stroke: GrayText;
+    }
+
+    .nt-chart-active-point {
+      stroke: Canvas;
+    }
+  }
+}

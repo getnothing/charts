@@ -5,3 +5,4 @@
 @import './styles/tokens.css';
 @import './charts/sparkline/sparkline.css';
 @import './cartesian/cartesian.css';
+@import './cartesian/interaction.css';
