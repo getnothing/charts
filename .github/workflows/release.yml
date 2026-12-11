@@ -1,0 +1,15 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: release
+permissions:
+  contents: write
+jobs:
+  release:
+    uses: getnothing/config/.github/workflows/package-release.yml@main
+    with:
+      path: packages/charts
+      filter: '@getnothing/charts'
+    secrets: inherit
