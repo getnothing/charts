@@ -1,0 +1,41 @@
+---
+title: Getting started
+description: Install nothing charts next to nothing ui and load its stylesheet.
+order: 1
+---
+
+## Requirements
+
+React 19, [nothing ui](https://ui.getnothing.dev/getting-started/) (a peer dependency: charts use its tokens,
+primitives and components) and Node 26 or newer to build.
+
+## Install
+
+<PackageManagerTabs command="add" args="@getnothing/charts @getnothing/ui" />
+
+Until the package is on the npm registry, install the tarball attached to the latest
+[GitHub Release](https://github.com/getnothing/charts/releases/latest).
+
+## Load the styles
+
+```css
+@import '@getnothing/ui/styles.css';
+@import '@getnothing/charts/charts.css';
+```
+
+Chart rules live in the `nothing.charts` cascade layer, right after ui's `nothing.components`. Both stylesheets start
+with the same layer statement, so the order holds whichever file loads first, and your own unlayered CSS or utility
+classes still win.
+
+## Tokens
+
+The series colours are ui's: `--nt-chart-1` to `--nt-chart-5` for categories and `--nt-chart-sequential-1` to
+`--nt-chart-sequential-5` for magnitude. Each theme generates them from its accent. This package adds geometry only:
+
+| Token                     | Default               | Sets                         |
+| ------------------------- | --------------------- | ---------------------------- |
+| `--nt-chart-stroke-width` | `1.5px`               | lines and outlines of marks  |
+| `--nt-chart-grid-dash`    | `3 3`                 | dash array of the grid lines |
+| `--nt-chart-bar-radius`   | `var(--nt-radius-sm)` | corner radius of bars        |
+
+Override them like any ui token, on `:root` or on a container.

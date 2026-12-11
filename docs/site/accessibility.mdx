@@ -1,0 +1,38 @@
+---
+title: Accessibility
+description: What every chart type does before it leaves experimental.
+order: 2
+---
+
+Every chart type meets this contract before it leaves `experimental`. It covers what most chart libraries leave out.
+
+## Name
+
+A `title` is required and a `description` is optional. Interactive charts render a `figure` with `role="group"`,
+labelled by the title. A Sparkline renders `role="img"` with a generated label: its first, last, lowest and highest
+values.
+
+## Patterns
+
+With more than one series, each series gets a pattern by default, so colour is never the only cue. Fills use solid,
+diagonal hatch, dots, cross-hatch and vertical lines; lines use dashes and markers. Under forced colours, series take
+system colours and the patterns carry the difference.
+
+## Legend
+
+One button per series, with `aria-pressed`. The last visible series cannot be turned off, and says why.
+
+## Keyboard
+
+The plot is one tab stop. Left and Right move along the x axis, Home and End go to the first and last point, and Up and
+Down move between series. Escape hides the tooltip. The focused point is named with the x value and every visible
+series' value, for example "March: Revenue 1,200; Costs 800".
+
+## Data table
+
+"Show data" opens a real table of the same data, with a caption, x values as row headers and one column per series.
+
+## Motion, reflow and states
+
+Durations come from ui's motion tokens, so reduced motion shows data at once. Ticks drop out before they collide and
+the legend wraps at 320px. Loading, empty and error states reuse ui's Skeleton and EmptyState.
