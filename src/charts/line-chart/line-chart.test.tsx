@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { Dialog, DialogContent, DialogTitle } from '@getnothing/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
@@ -436,6 +437,19 @@ describe('LineChart', () => {
       expect(query('[data-point="1-0"]')).toHaveAccessibleName('January 2026: Costs 800');
     });
 
+    it('says which series a point belongs to, so Up and Down are heard', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      // The ADR-022 name stays shared by the points at one x; the description tells them apart.
+      expect(query('[data-point="0-2"]')).toHaveAccessibleName('March 2026: Revenue 1,100; Costs 950');
+      expect(query('[data-point="1-2"]')).toHaveAccessibleName('March 2026: Revenue 1,100; Costs 950');
+      expect(query('[data-point="0-2"]')).toHaveAccessibleDescription('Revenue');
+      expect(query('[data-point="1-2"]')).toHaveAccessibleDescription('Costs');
+      act(() => query<SVGElement>('[data-point="0-2"]').focus());
+      await user.keyboard('{ArrowDown}');
+      expect(focused()).toHaveAccessibleDescription('Costs');
+    });
+
     it('formats the names like the chart', () => {
       render(<Chart format={{ value: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 } }} />);
       expect(query('[data-point="1-3"]')).toHaveAccessibleName('April 2026: Revenue €1,800; Costs €1,000');
@@ -480,6 +494,97 @@ describe('LineChart', () => {
       expect(query('.nt-chart-cursor')).toHaveAttribute('x1', point.getAttribute('cx'));
       fireEvent.pointerLeave(layer);
       expect(tooltip()).toBeNull();
+    });
+
+    /** Moves the pointer over a point: jsdom lays nothing out, so client coordinates are the drawing's. */
+    const hover = (point: string, dy = 0) => {
+      const circle = query(`[data-point="${point}"]`);
+      fireEvent.pointerMove(query('.nt-chart-interaction'), {
+        clientX: Number(circle.getAttribute('cx')),
+        clientY: Number(circle.getAttribute('cy')) + dy,
+      });
+    };
+
+    it('hides a tooltip opened by hover on Escape, until the pointer moves to another point (WCAG 1.4.13)', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      hover('1-2');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('March 2026');
+      // Focus is on the page, not on a point.
+      expect(document.activeElement).toBe(document.body);
+      // A dismissable layer, which never takes the pointer from the plot.
+      expect(tooltip()).toHaveStyle({ pointerEvents: 'none' });
+      await user.keyboard('{Escape}');
+      expect(tooltip()).toBeNull();
+      // A move that stays on the same point does not bring it back.
+      hover('1-2', 1);
+      expect(tooltip()).toBeNull();
+      hover('1-3');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('April 2026');
+    });
+
+    it('lets Escape through when no tooltip is open', async () => {
+      const user = userEvent.setup();
+      const prevented: boolean[] = [];
+      const onKeyDown = (event: KeyboardEvent) => prevented.push(event.defaultPrevented);
+      // On the window: it runs after every listener on the document.
+      window.addEventListener('keydown', onKeyDown);
+      render(<Chart />);
+      hover('1-2');
+      await user.keyboard('{Escape}');
+      await user.keyboard('{Escape}');
+      window.removeEventListener('keydown', onKeyDown);
+      expect(prevented).toEqual([true, false]);
+    });
+
+    it('takes Escape before a dialog around the chart: the dialog stays open', async () => {
+      const user = userEvent.setup();
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogTitle>Report</DialogTitle>
+            <Chart />
+          </DialogContent>
+        </Dialog>,
+      );
+      hover('1-2');
+      expect(tooltip()).not.toBeNull();
+      await user.keyboard('{Escape}');
+      expect(tooltip()).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Report' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: 'Report' })).toBeNull();
+    });
+
+    it('follows the keyboard while the pointer rests on the plot, and the pointer again once it moves', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      hover('0-0');
+      act(() => query<SVGElement>('[data-point="0-2"]').focus());
+      await user.keyboard('{ArrowRight}');
+      expect(document.activeElement).toHaveAttribute('data-point', '0-3');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('April 2026');
+      expect(query('.nt-chart-cursor')).toHaveAttribute('x1', query('[data-point="0-3"]').getAttribute('cx'));
+      hover('1-1');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('February 2026');
+      expect(query('.nt-chart-tooltip-row[data-active]')).toHaveTextContent('Costs');
+    });
+
+    it('follows the arrow keys after a click on a point', async () => {
+      const user = userEvent.setup();
+      render(<Chart />);
+      const point = query('[data-point="0-1"]');
+      const coords = { clientX: Number(point.getAttribute('cx')), clientY: Number(point.getAttribute('cy')) };
+      await user.pointer([
+        { target: point, coords },
+        { keys: '[MouseLeft]', target: point, coords },
+      ]);
+      expect(document.activeElement).toHaveAttribute('data-point', '0-1');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('February 2026');
+      await user.keyboard('{ArrowRight}{ArrowDown}');
+      expect(document.activeElement).toHaveAttribute('data-point', '1-2');
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('March 2026');
+      expect(query('.nt-chart-tooltip-row[data-active]')).toHaveTextContent('Costs');
     });
 
     it('takes the series nearest the pointer on hover', () => {

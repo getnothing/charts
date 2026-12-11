@@ -61,13 +61,15 @@ The plot is one tab stop, after the legend. Then:
 | Left, Right | Moves to the previous or next x value of the same series, over gaps |
 | Home, End   | Moves to the first or last point of the series                      |
 | Up, Down    | Moves to the previous or next visible series with a value at this x |
-| Escape      | Hides the tooltip; the next move shows it again                     |
+| Escape      | Hides the tooltip, also one opened by hover; a move shows it again  |
 
 Each point is named with its x value and every visible series' value there, formatted like the chart: "March 2026:
-Revenue €1,200; Costs €800". The focus ring uses ui's focus tokens.
+Revenue €1,200; Costs €800", and described by its series' label, so Up and Down are heard. The focus ring uses ui's
+focus tokens.
 
 Hover and focus open the same tooltip: the x value, then one row per visible series with its swatch and its value,
-right-aligned in tabular numbers. Hovering follows the nearest x value and picks the series nearest the pointer. The
+right-aligned in tabular numbers. Hovering follows the nearest x value and picks the series nearest the pointer; the
+latest input wins, so the arrow keys move the tooltip even while the pointer rests on the plot. The
 tooltip is ui's `Popper` on the Popover surface, `aria-hidden` (the point's name says the same), and exits in 50 ms.
 
 ## Data table

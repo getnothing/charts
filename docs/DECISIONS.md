@@ -82,7 +82,14 @@ ADR-021 (version ranges) and ADR-022 (charts).
     Our key handler runs on the item and calls `preventDefault`, so ui's one-dimensional arrow handling stands down.
     The model is pure (`src/cartesian/points.ts`): Left and Right move along x in the same series, over its gaps; Home
     and End go to its ends; Up and Down move to the previous or next visible series with a value at this x. Nothing
-    wraps. Points sharing an x share a name; moving between series moves the focus, so the name is read again.
+    wraps. Points sharing an x share the ADR-022 name, and each is described by its series' label
+    (`aria-description`), so Up and Down are heard: "Costs" after the name.
+  - **The latest input wins.** The active point is the hovered one, else the focused one; a key that moves between
+    points forgets the hovered one, and the next pointer move hovers again. So a click on a point, then the arrows,
+    moves the tooltip and the cursor with the focus.
+  - **Escape hides the tooltip wherever the focus is** (WCAG 1.4.13): the tooltip is a ui `DismissableLayer` for
+    Escape only, so it also closes a tooltip opened by hover, and as the top layer it takes Escape before a dialog
+    around the chart. It shows again when the pointer moves to another point or the focus moves.
   - **Names and the tooltip write x in full**, sized to the spacing of the data (`formatPoint` in the layout), not to
     the tick step: "Mar" is a good tick, "March 2026" a good name.
   - **The SVG is `role="none"`**, its grid, ticks and marks `aria-hidden`: only the points reach assistive technology.
@@ -93,7 +100,8 @@ ADR-021 (version ranges) and ADR-022 (charts).
     tokens; `nt-chart-tooltip` overrides padding and motion in `nothing.charts`, a later layer. `Presence` keeps it
     while it exits. 50 ms is `calc(var(--nt-duration-normal) * 0.3125)` (160 ms × 0.3125): it scales with the motion
     tokens and is 0 under reduced motion. The anchor is a virtual element at the active point, a new object when the
-    point moves, which makes `Popper` place it again.
+    point moves, which makes `Popper` place it again. The focusable points are memoized and their handlers stable,
+    so a hover move renders the cursor and the tooltip, not a thousand `RovingFocusItem`s.
   - **The legend and the "Show data" toggle are ui's `Button`** (ghost, neutral, small): the last visible series uses
     `focusableWhenDisabled`, described by a `hidden` reason. The table's caption uses ui's `VISUALLY_HIDDEN_STYLE`.
   - **Words** come from a `labels` prop with English defaults, as ui's `loadingLabel`.

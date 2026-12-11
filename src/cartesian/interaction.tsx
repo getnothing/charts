@@ -1,8 +1,8 @@
 'use client';
 
-import { RovingFocusGroup, RovingFocusItem } from '@getnothing/ui/primitives';
+import { RovingFocusGroup, RovingFocusItem, useCallbackRef } from '@getnothing/ui/primitives';
 import type { Measurable } from '@getnothing/ui/primitives';
-import { useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, RefObject } from 'react';
 
 import { MARKER_RADIUS, markerPath } from './patterns.ts';
@@ -31,8 +31,12 @@ export interface PointState {
   shown: Cell | null;
   /** Whether the tooltip shows: a point is active and Escape has not hidden it since. */
   open: boolean;
+  /** The point under the pointer: a move to another point shows the tooltip again after Escape. */
   hover: (cell: Cell | null) => void;
   focus: (cell: Cell | null) => void;
+  /** Forgets the hovered point: the keyboard takes over until the pointer moves again. */
+  release: () => void;
+  /** Hides the tooltip, on Escape: the tooltip's layer calls it, whether hover or focus opened it (WCAG 1.4.13). */
   dismiss: () => void;
   /** Put on the points' layer: the tooltip's anchor is measured from its SVG. */
   layerRef: RefObject<SVGGElement | null>;
@@ -42,7 +46,8 @@ export interface PointState {
 
 /**
  * The state the points and the tooltip share: hover and focus open the same tooltip, at the point under the pointer,
- * else the focused one (ADR-022 §4).
+ * else the focused one (ADR-022 §4). The latest input wins: a key that moves between points forgets the hovered one,
+ * and the next pointer move hovers again.
  */
 export function usePointState(grid: PointGrid, positions: PointPositions, width: number): PointState {
   const [hovered, setHovered] = useState<Cell | null>(null);
@@ -86,6 +91,7 @@ export function usePointState(grid: PointGrid, positions: PointPositions, width:
       setFocused(cell);
       setDismissed(false);
     },
+    release: () => setHovered(null),
     dismiss: () => setDismissed(true),
     layerRef,
     anchor,
@@ -114,24 +120,28 @@ const pointKey = ({ series, column }: Cell): string => `${series}-${column}`;
  * - the pointer area: hovering opens the tooltip at the nearest x value, on the series nearest the pointer;
  * - a cursor line and the active points, for hover and focus alike;
  * - the data points, one tab stop with ui's `RovingFocus`. Left and Right move along x, Home and End go to the first
- *   and last point, Up and Down move between series, Escape hides the tooltip. Each point is named with its x value
- *   and every visible series' value there.
+ *   and last point, Up and Down move between series; Escape hides the tooltip (the tooltip's layer listens for it).
+ *   Each point is named with its x value and every visible series' value there, and described by its series' label.
  */
 export function ChartPoints({ grid, positions, state, plot, width, markers, label, formatValue }: ChartPointsProps) {
   const { active, layerRef } = state;
   // In DOM order: series by series, then x. The first one is the tab stop until a point is focused.
-  const cells = grid.series.flatMap((_, series) =>
-    grid.columns.flatMap((__, column) => {
+  const names = new Map<number, string>();
+  const targets = grid.series.flatMap((entry, series) =>
+    grid.columns.flatMap((__, column): PointTarget[] => {
       const cell = { series, column };
       const y = positions.y(cell);
       const x = positions.x[column];
-      return reachable(grid, cell) && y !== null && x !== undefined ? [{ cell, x, y }] : [];
+      if (!reachable(grid, cell) || y === null || x === undefined) return [];
+      // One name per x value, shared by the points of every series there: the series tells them apart.
+      let name = names.get(column);
+      if (name === undefined) {
+        name = pointName(summarize(grid, column), formatValue);
+        names.set(column, name);
+      }
+      return [{ cell, x, y, name, series: entry.label }];
     }),
   );
-  // One name per x value, shared by the points of every series there.
-  const names = new Map<number, string>();
-  for (const { cell } of cells)
-    if (!names.has(cell.column)) names.set(cell.column, pointName(summarize(grid, cell.column), formatValue));
 
   const handlePointerMove = (event: PointerEvent<SVGGElement>) => {
     const svg = event.currentTarget.ownerSVGElement;
@@ -152,28 +162,24 @@ export function ChartPoints({ grid, positions, state, plot, width, markers, labe
     state.hover(nearest);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<Element>, from: Cell) => {
+  // Stable, so the memoized points do not render again when only the hovered point changes; they call the latest.
+  const handleKeyDown = useCallbackRef((event: KeyboardEvent<Element>, from: Cell) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === 'Escape') {
-      if (state.open) {
-        state.dismiss();
-        event.preventDefault();
-      }
-      return;
-    }
     const key = event.key;
     if (!isPointKey(key)) return;
     // Prevented: RovingFocus's own one-dimensional arrow handling does not run.
     event.preventDefault();
+    // The keyboard wins over a pointer resting on the plot.
+    state.release();
     const to = movePoint(grid, from, key);
     if (same(to, from)) return;
     event.currentTarget.parentElement?.querySelector<SVGElement>(`[data-point="${pointKey(to)}"]`)?.focus();
-  };
-
-  const handleBlur = (event: FocusEvent<SVGGElement>) => {
+  });
+  const handleFocus = useCallbackRef((cell: Cell) => state.focus(cell));
+  const handleBlur = useCallbackRef((event: FocusEvent<SVGGElement>) => {
     const next = event.relatedTarget;
     if (!(next instanceof Node) || !event.currentTarget.contains(next)) state.focus(null);
-  };
+  });
 
   const activeX = active === null ? undefined : positions.x[active.column];
   const activePoints = active === null ? [] : summarize(grid, active.column).entries;
@@ -209,32 +215,78 @@ export function ChartPoints({ grid, positions, state, plot, width, markers, labe
           })}
         </g>
       )}
-      {cells.length > 0 ? (
-        <RovingFocusGroup asChild loop={false}>
-          <g className="nt-chart-points" role="group" aria-label={label} onBlur={handleBlur}>
-            {cells.map(({ cell, x, y }) => (
-              <RovingFocusItem
-                key={pointKey(cell)}
-                asChild
-                tabStopId={pointKey(cell)}
-                onFocus={() => state.focus(cell)}
-                // On the item, not the circle: its own arrow handling runs only when this one did not prevent it.
-                onKeyDown={(event) => handleKeyDown(event, cell)}
-              >
-                <circle
-                  className="nt-chart-point"
-                  data-point={pointKey(cell)}
-                  role="img"
-                  aria-label={names.get(cell.column)}
-                  cx={x}
-                  cy={y}
-                  r={POINT_RADIUS}
-                />
-              </RovingFocusItem>
-            ))}
-          </g>
-        </RovingFocusGroup>
-      ) : null}
+      <PointTargets
+        targets={targets}
+        label={label}
+        onFocusPoint={handleFocus}
+        onKeyDownPoint={handleKeyDown}
+        onBlur={handleBlur}
+      />
     </g>
   );
 }
+
+/** A focusable data point, as drawn. */
+interface PointTarget {
+  cell: Cell;
+  x: number;
+  y: number;
+  /** Shared by the points at this x. */
+  name: string;
+  /** The series' label: what tells apart the points at one x. */
+  series: string;
+}
+
+interface PointTargetsProps {
+  targets: readonly PointTarget[];
+  label: string;
+  onFocusPoint: (cell: Cell) => void;
+  onKeyDownPoint: (event: KeyboardEvent<Element>, cell: Cell) => void;
+  onBlur: (event: FocusEvent<SVGGElement>) => void;
+}
+
+const sameTarget = (a: PointTarget, b: PointTarget | undefined): boolean =>
+  b !== undefined && same(a.cell, b.cell) && a.x === b.x && a.y === b.y && a.name === b.name && a.series === b.series;
+
+/**
+ * The focusable points, memoized: hovering changes the active point many times a second, and a long series has a
+ * thousand points. They render again only when they move, change name or appear; the handlers are stable.
+ */
+const PointTargets = memo(
+  function PointTargets({ targets, label, onFocusPoint, onKeyDownPoint, onBlur }: PointTargetsProps) {
+    return targets.length > 0 ? (
+      <RovingFocusGroup asChild loop={false}>
+        <g className="nt-chart-points" role="group" aria-label={label} onBlur={onBlur}>
+          {targets.map(({ cell, x, y, name, series }) => (
+            <RovingFocusItem
+              key={pointKey(cell)}
+              asChild
+              tabStopId={pointKey(cell)}
+              onFocus={() => onFocusPoint(cell)}
+              // On the item, not the circle: its own arrow handling runs only when this one did not prevent it.
+              onKeyDown={(event) => onKeyDownPoint(event, cell)}
+            >
+              <circle
+                className="nt-chart-point"
+                data-point={pointKey(cell)}
+                role="img"
+                aria-label={name}
+                aria-description={series}
+                cx={x}
+                cy={y}
+                r={POINT_RADIUS}
+              />
+            </RovingFocusItem>
+          ))}
+        </g>
+      </RovingFocusGroup>
+    ) : null;
+  },
+  (previous, next) =>
+    previous.label === next.label &&
+    previous.onFocusPoint === next.onFocusPoint &&
+    previous.onKeyDownPoint === next.onKeyDownPoint &&
+    previous.onBlur === next.onBlur &&
+    previous.targets.length === next.targets.length &&
+    previous.targets.every((target, index) => sameTarget(target, next.targets[index])),
+);

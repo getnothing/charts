@@ -139,13 +139,13 @@ export const INTERACTION_ELEMENTS: ElementMeta[] = [
     className: 'nt-chart-points',
     element: 'g',
     description:
-      '`role="group"`, named by `labels.points`: one tab stop, with ui\'s `RovingFocus`. Left and Right move along x, Home and End go to the first and last point, Up and Down move between series, Escape hides the tooltip.',
+      '`role="group"`, named by `labels.points`: one tab stop, with ui\'s `RovingFocus`. Left and Right move along x, Home and End go to the first and last point, Up and Down move between series, Escape hides the tooltip. The arrow keys take the tooltip from the pointer until it moves again.',
   },
   {
     className: 'nt-chart-point',
     element: 'circle',
     description:
-      'A focusable point, `role="img"`, named with its x value and every visible series\' value ("March 2026: Revenue 1,200; Costs 800"). Invisible until focused from the keyboard, then ringed with ui\'s focus tokens.',
+      'A focusable point, `role="img"`, named with its x value and every visible series\' value ("March 2026: Revenue 1,200; Costs 800") and described by its series\' label (`aria-description`), so points at one x differ. Invisible until focused from the keyboard, then ringed with ui\'s focus tokens.',
     dataAttributes: [
       {
         name: 'data-point',
@@ -158,7 +158,7 @@ export const INTERACTION_ELEMENTS: ElementMeta[] = [
     className: 'nt-chart-tooltip',
     element: 'div',
     description:
-      "ui's `Popper` with the Popover surface (it also has `nt-popover-content`), `aria-hidden`. Hover and focus open the same one; it exits in 50 ms (`--nt-chart-tooltip-exit-duration`).",
+      "ui's `Popper` with the Popover surface (it also has `nt-popover-content`), `aria-hidden`. Hover and focus open the same one; Escape hides it wherever the focus is (a ui `DismissableLayer`); it exits in 50 ms (`--nt-chart-tooltip-exit-duration`).",
     dataAttributes: [{ name: 'data-state', values: 'open | closed', description: 'Closed while it exits.' }],
   },
   { className: 'nt-chart-tooltip-title', element: 'div', description: 'The x value, in full.' },
