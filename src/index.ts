@@ -1,0 +1,3 @@
+// Public entry of @getnothing/charts. Each chart type is exported here, by name, when it lands (ADR-022 §6:
+// Sparkline, then Line, then Area, Bar and Donut). Named exports only: `export *` would hide names from the contract.
+export {};

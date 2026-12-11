@@ -1,0 +1,19 @@
+name: Pages
+# After every Release run on main, so the site shows the version and changelog that were just published.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  pages:
+    uses: getnothing/config/.github/workflows/package-pages.yml@main
+    with:
+      path: packages/charts
+      filter: '@getnothing/charts'
+      output: dist/site

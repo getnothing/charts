@@ -1,0 +1,31 @@
+---
+title: Overview
+description: Accessible charts for nothing ui, drawn as plain SVG on d3-scale and d3-shape.
+sidebar_label: Overview
+order: 0
+---
+
+nothing charts draws charts for [nothing ui](https://ui.getnothing.dev/) as plain SVG. It takes its colours, motion and
+focus styles from ui's tokens, and its tooltip, focus handling and states from ui's primitives and components.
+
+<Callout>
+  In development. The repository, its checks and this site are in place; the first chart types land next.
+</Callout>
+
+## What it ships
+
+In this order:
+
+1. **Sparkline**: a word-sized line with no axes, rendered on the server with no JavaScript.
+2. **Line**: the cartesian frame (axes, grid, sizing) and the keyboard layer every other type reuses.
+3. **Area**, **Bar** (grouped, stacked, horizontal) and **Donut**.
+
+Every type starts `experimental` and leaves that status only once it meets the
+[accessibility contract](./accessibility.mdx).
+
+## Why our own SVG
+
+Recharts and ECharts were measured against our own SVG on d3-scale and d3-shape, for the same five types. Ours came to
+about 22 KB minified and gzipped, against 144 KB for Recharts and 196 KB for ECharts. It also renders a sparkline on
+the server and keeps every engine type out of the public API. The full comparison is in
+[ADR-022](https://github.com/getnothing/ui/blob/main/docs/DECISIONS.md).

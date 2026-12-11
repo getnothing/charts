@@ -1,0 +1,10 @@
+/* Geometry tokens owned by @getnothing/charts (ADR-022 §1), in ui's tokens layer so themes and apps override them. */
+/* The colours of charts are ui's (`--nt-chart-1…5`, `--nt-chart-sequential-1…5`): never declared here. */
+@layer nothing.tokens {
+  :root,
+  :host {
+    --nt-chart-stroke-width: 1.5px;
+    --nt-chart-grid-dash: 3 3;
+    --nt-chart-bar-radius: var(--nt-radius-sm);
+  }
+}

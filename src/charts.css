@@ -1,0 +1,5 @@
+/* Entry stylesheet of @getnothing/charts: load it after (or before) `@getnothing/ui/styles.css`. */
+/* ui's layer statement with nothing.charts appended: the order holds whichever file loads first (ADR-022 §1). */
+@layer nothing.reset, nothing.tokens, nothing.theme, nothing.base, nothing.components, nothing.charts;
+
+@import './styles/tokens.css';
