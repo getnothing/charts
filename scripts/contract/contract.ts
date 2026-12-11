@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { LAYER, TOKENS } from '../../src/meta/package.ts';
-import type { ChartMeta, ChartStatus, Deprecation, TokenMeta } from '../../src/meta/types.ts';
+import type { ChartMeta, ChartStatus, DataAttributeMeta, Deprecation, TokenMeta } from '../../src/meta/types.ts';
 
 export const ROOT = join(import.meta.dirname, '..', '..');
 export const CONTRACT_FILE = 'contract.json';
@@ -138,6 +138,19 @@ function checkDeprecation(deprecation: Deprecation | undefined, where: string, k
     problems.push(`${where}: \`deprecated.replacement\` "${replacement}" does not exist`);
 }
 
+function checkAttributes(attributes: DataAttributeMeta[] | undefined, at: string, problems: string[]) {
+  const names = (attributes ?? []).map((attribute) => attribute.name);
+  for (const attribute of attributes ?? []) {
+    if (!attribute.name.startsWith('data-')) problems.push(`${at}[${attribute.name}]: must start with data-`);
+    checkDeprecation(
+      attribute.deprecated,
+      `${at}[${attribute.name}]`,
+      names.filter((name) => name !== attribute.name),
+      problems,
+    );
+  }
+}
+
 /** What is wrong with the sources of truth: metas, tokens and their deprecations, against the entry's exports. */
 export function validateSources({ metas, tokens, index }: Pick<ContractSources, 'metas' | 'tokens' | 'index'>) {
   const problems: string[] = [];
@@ -176,15 +189,17 @@ export function validateSources({ metas, tokens, index }: Pick<ContractSources, 
           props.filter((name) => name !== prop.name),
           problems,
         );
-      const attributes = (part.dataAttributes ?? []).map((attribute) => attribute.name);
-      for (const attribute of part.dataAttributes ?? []) {
-        if (!attribute.name.startsWith('data-')) problems.push(`${at}[${attribute.name}]: must start with data-`);
-        checkDeprecation(
-          attribute.deprecated,
-          `${at}[${attribute.name}]`,
-          attributes.filter((name) => name !== attribute.name),
-          problems,
-        );
+      checkAttributes(part.dataAttributes, at, problems);
+      const elements = new RegExp(`^nt-(?:${meta.slug}|chart)(?:-[a-z0-9]+)*$`);
+      const seen = new Set<string>();
+      for (const element of part.elements ?? []) {
+        const of = `${at} .${element.className}`;
+        if (!elements.test(element.className))
+          problems.push(`${of}: an element class must be nt-${meta.slug}-<name> or nt-chart-<name>`);
+        if (element.className === part.className) problems.push(`${of}: the part's own class is not an element`);
+        if (seen.has(element.className)) problems.push(`${of}: listed twice`);
+        seen.add(element.className);
+        checkAttributes(element.dataAttributes, of, problems);
       }
     }
   }
@@ -298,17 +313,26 @@ export function buildContract(sources: ContractSources): Contract {
           deprecated: prop.deprecated,
         });
       }
-      for (const attribute of part.dataAttributes ?? []) {
-        const attributeId = add('data', `${at}[${attribute.name}]`, {
-          status,
-          parent: partId,
-          deprecated: attribute.deprecated,
-        });
-        const values = attribute.values.trim();
-        if (!VALUE_LIST.test(values)) continue;
-        for (const value of values.split('|').map((entry) => entry.trim())) {
-          add('data-value', `${at}[${attribute.name}=${value}]`, { status, parent: attributeId });
+      const addAttributes = (attributes: DataAttributeMeta[] | undefined, of: string, parent: string) => {
+        for (const attribute of attributes ?? []) {
+          const attributeId = add('data', `${of}[${attribute.name}]`, {
+            status,
+            parent,
+            deprecated: attribute.deprecated,
+          });
+          const values = attribute.values.trim();
+          if (!VALUE_LIST.test(values)) continue;
+          for (const value of values.split('|').map((entry) => entry.trim())) {
+            add('data-value', `${of}[${attribute.name}=${value}]`, { status, parent: attributeId });
+          }
         }
+      };
+      addAttributes(part.dataAttributes, at, partId);
+      // Elements: their class and data attributes, under the part (charts ADR-002).
+      for (const element of part.elements ?? []) {
+        const of = `${at} .${element.className}`;
+        const classId = add('class', of, { status, parent: partId });
+        addAttributes(element.dataAttributes, of, classId);
       }
     }
   }

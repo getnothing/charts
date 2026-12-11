@@ -14,7 +14,7 @@
 <p align="center"><img src=".github/assets/hero.webp" width="860" alt="The nothing charts docs site home: the title, the install command and the spec sheet" /></p>
 
 > [!WARNING]
-> Early development. Sparkline is the first chart type, `experimental`; Line, Area, Bar and Donut come next. Part of [getnothing](https://github.com/getnothing);
+> Early development. Sparkline and Line are `experimental`; the interaction layer, Area, Bar and Donut come next. Part of [getnothing](https://github.com/getnothing);
 > built on [nothing ui](https://github.com/getnothing/ui).
 
 ## 📖 Table of Contents
@@ -42,7 +42,7 @@ colours.
 | Type      | Status       | Notes                                                 |
 | --------- | ------------ | ----------------------------------------------------- |
 | Sparkline | experimental | no axes, `role="img"` with a generated summary, no JS |
-| Line      | planned      | builds the cartesian frame and the keyboard layer     |
+| Line      | experimental | the cartesian frame; static until the keyboard layer  |
 | Area      | planned      | fills from the series colour, 10 % to 0 %             |
 | Bar       | planned      | grouped, stacked and horizontal                       |
 | Donut     | planned      | arrow keys move between slices                        |
@@ -84,9 +84,28 @@ import { Sparkline } from '@getnothing/charts';
 // role="img", named "Revenue: 4 values, first 1,200, last 1,450, minimum 980, maximum 1,600"
 ```
 
+```tsx
+'use client';
+import { LineChart } from '@getnothing/charts';
+
+<LineChart
+  title="Revenue and costs"
+  description="Monthly, 2026"
+  data={rows} // [{ month: new Date('2026-01-01'), revenue: 1200, costs: 800 }, …]
+  x="month"
+  series={[
+    { key: 'revenue', label: 'Revenue' },
+    { key: 'costs', label: 'Costs' },
+  ]}
+  locale="en-US"
+  format={{ value: { style: 'currency', currency: 'EUR', notation: 'compact' } }}
+/>;
+// a figure with role="group", named by its title; each line has its own colour, dash array and marker
+```
+
 ## 📜 Public contract
 
-`contract.json` lists every public name: chart types, parts, props, data attributes and their values, part classes,
+`contract.json` lists every public name: chart types, parts, props, data attributes and their values, the classes of parts and of the elements they render,
 tokens, the cascade layer and the package subpaths, each with its status. It is generated from the `*.meta.ts` files,
 `src/meta/package.ts`, `src/index.ts` and `package.json` (`pnpm --filter @getnothing/charts contract`), and
 `check-types` compares it with the base branch: a broken stable name needs a `minor` changeset marked `**Breaking:**`,
@@ -114,6 +133,7 @@ src/
 ├── charts.css          the entry stylesheet: layer statement and imports
 ├── styles/tokens.css   geometry tokens, in ui's nothing.tokens layer
 ├── charts/<slug>/      one folder per chart type, with its <slug>.meta.ts
+├── cartesian/          the frame Line, Area and Bar share: scales, ticks, grid, sizing
 └── meta/               sources of truth of the contract (not shipped)
 scripts/                contract snapshot and check, asset copy
 docs/site/              pages of charts.getnothing.dev, built by @getnothing/docs

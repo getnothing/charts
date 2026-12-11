@@ -2,3 +2,11 @@
 // Sparkline, then Line, then Area, Bar and Donut). Named exports only: `export *` would hide names from the contract.
 export { Sparkline } from './charts/sparkline/index.ts';
 export type { SparklineProps, SparklineSeries, SparklineVariant } from './charts/sparkline/index.ts';
+export { LineChart } from './charts/line-chart/index.ts';
+export type {
+  LineChartColor,
+  LineChartCurve,
+  LineChartFormat,
+  LineChartProps,
+  LineChartSeries,
+} from './charts/line-chart/index.ts';

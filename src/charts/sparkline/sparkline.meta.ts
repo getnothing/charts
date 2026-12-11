@@ -73,6 +73,15 @@ export const meta: ChartMeta = {
         },
         { name: 'data-empty', values: 'present when no value is finite', description: 'Nothing is drawn.' },
       ],
+      elements: [
+        {
+          className: 'nt-sparkline-area',
+          element: 'path',
+          description: 'The fill under the line, with the `area` variant: the series colour at 10 % fading to 0 %.',
+        },
+        { className: 'nt-sparkline-line', element: 'path', description: 'The line, with a non-scaling stroke.' },
+        { className: 'nt-sparkline-dot', element: 'path', description: 'The last-point dot.' },
+      ],
     },
   ],
 };

@@ -33,3 +33,39 @@ ADR-021 (version ranges) and ADR-022 (charts).
   a change to ADR-020's rules is made in both. Meta props are validated against the TypeScript props, as ui's registry
   does, since the first chart type (UIL-180, `src/meta/props.test.ts`): a meta documents exactly the members of its
   part's `<Part>Props` interface.
+
+## ADR-002 — The cartesian frame: shared classes, scales from the data, ticks without a DOM
+
+- **Status:** Accepted on 2026-12-11 (UIL-181), implementing ADR-022 §2, §4 and §5.
+- **Context:** Line, Area and Bar share one cartesian frame (ADR-022 §2): the scales, the grid, the tick labels and the
+  sizing. Their styling hooks must be the same in the three types and be part of the contract, but the contract only
+  knew a part's own class (`nt-<slug>`). Tick labels must drop out before they collide (8px), on the server too, where
+  no font can be measured. And the frame must render on the server at a default width, then follow its container.
+- **Decision:**
+  - **Shared classes.** The frame lives in `src/cartesian/` (internal, not a chart type). Its elements carry
+    `nt-chart-*` classes (`nt-chart`, `nt-chart-grid-line`, `nt-chart-tick`, `nt-chart-series`…), the chart's root
+    adds its own `nt-<slug>`. A part meta lists the elements it renders in `elements` (class, element, data
+    attributes); `src/meta/cartesian.ts` holds the frame's list once, and each chart with axes spreads it. The contract
+    gets `class <slug>/<Part> .<class>` entries under the part and `data` and `data-value` entries under the class. An
+    element class is `nt-<slug>-<name>` or `nt-chart-<name>`.
+  - **Scales from the data.** The first usable x value picks the scale: a `Date` gives a UTC time scale (`scaleUtc`), a
+    number a linear one, a string a band scale with points in the middle of their band. Time and linear axes are
+    sorted by x; a band axis keeps data order. The y scale is linear, nice, and includes zero. Dates are formatted in
+    UTC by default, with options sized to the tick step, and the locale defaults to `en-US` (as Sparkline's): the
+    server and the browser print the same labels.
+  - **Ticks without a DOM.** A label's width is estimated from its characters at the tick font size (12px, ui's
+    `--nt-text-xs`): 0.6em for tabular digits, a wide average for the rest. A continuous axis asks d3 for fewer and
+    fewer nice ticks until no two labels come closer than 8px, then keeps every k-th; a band axis keeps every k-th
+    category. The end labels are kept inside the SVG. The y labels set the left margin.
+  - **Sizing.** The SVG is drawn in px at a width: 640px on the server and in the hydrating render, then the width of
+    `.nt-chart-plot` as `ResizeObserver` measures it (a ref with a cleanup, no effect). Until then, `max-inline-size:
+    100%` scales a wider drawing down rather than cropping it. A measure of 0 (a hidden container) keeps the last
+    layout.
+  - **Patterns for lines.** A series' position picks its dash array (`solid`, `dashed`, `dotted`, `dash-dot`,
+    `long-dash`, in CSS so a theme can change them) and marker shape (circle, square, triangle, diamond, cross), as
+    `data-pattern` and `data-marker`. Markers show at every point while points are at least 16px apart; a point with
+    no neighbour always shows its marker. The `patterns` prop of ADR-022 §4 comes with the interaction layer (UIL-182).
+- **Consequences:** the width estimate leans wide, so a real font leaves a little more room than planned, never less;
+  a theme with a much larger `--nt-font-size` would need the estimate to read it. Until UIL-182 the plot is
+  `aria-hidden`: the chart is named and described, but its values reach assistive technology only once points and the
+  data table land.

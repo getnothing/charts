@@ -37,6 +37,18 @@ export interface DataAttributeMeta {
   deprecated?: Deprecation;
 }
 
+/**
+ * An element a part renders, styled through its class: a public styling hook (charts ADR-002). Its class is
+ * `nt-<slug>-<name>`, or `nt-chart-<name>` for the cartesian frame every chart with axes shares.
+ */
+export interface ElementMeta {
+  className: string;
+  /** Rendered element, e.g. `g` or `path`. */
+  element: string;
+  description: string;
+  dataAttributes?: DataAttributeMeta[];
+}
+
 export interface PartMeta {
   /** Exported name, e.g. `Sparkline`. */
   name: string;
@@ -48,6 +60,8 @@ export interface PartMeta {
   /** Props added on top of the native element props. Engine (d3) types never appear here (ADR-022 §1). */
   props: PropMeta[];
   dataAttributes?: DataAttributeMeta[];
+  /** The elements inside the part that carry a class, in document order. */
+  elements?: ElementMeta[];
   deprecated?: Deprecation;
 }
 

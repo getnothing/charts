@@ -1,0 +1,114 @@
+import { cx } from '@getnothing/ui';
+import { useId } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
+
+import type { CartesianLayout } from './layout.ts';
+import { TICK_GAP } from './ticks.ts';
+
+export interface CartesianFrameProps extends Omit<
+  ComponentProps<'figure'>,
+  'children' | 'title' | 'role' | 'aria-labelledby' | 'aria-describedby'
+> {
+  title: string;
+  description?: string | undefined;
+  layout: CartesianLayout;
+  /** Put on the element whose width the chart follows. */
+  plotRef: Ref<HTMLDivElement>;
+  /** The marks, drawn over the grid and the ticks. */
+  children: ReactNode;
+}
+
+/** Half a pixel off the integer grid: a 1px line on whole pixels, not blurred across two. */
+const crisp = (value: number): number => Math.round(value) + 0.5;
+
+/**
+ * The frame every chart with axes shares (ADR-022 §2 and §5): a `figure` with `role="group"`, named by its title and
+ * described by its description, around an SVG with a dashed horizontal grid and tick labels, and no axis or tick lines.
+ */
+export function CartesianFrame({
+  title,
+  description,
+  layout,
+  plotRef,
+  children,
+  className,
+  ...props
+}: CartesianFrameProps) {
+  const id = useId();
+  const titleId = `${id}-title`;
+  const descriptionId = `${id}-description`;
+  const { width, height, plot, xTicks, yTicks } = layout;
+
+  return (
+    <figure
+      role="group"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      className={cx('nt-chart', className)}
+      data-x-scale={layout.xKind}
+      {...props}
+    >
+      <figcaption className="nt-chart-header">
+        <span className="nt-chart-title" id={titleId}>
+          {title}
+        </span>
+        {description ? (
+          <span className="nt-chart-description" id={descriptionId}>
+            {description}
+          </span>
+        ) : null}
+      </figcaption>
+      <div className="nt-chart-plot" ref={plotRef}>
+        {/* Hidden from assistive technology until the interaction layer (UIL-182) gives the points names. */}
+        <svg
+          className="nt-chart-svg"
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          aria-hidden="true"
+          focusable="false"
+        >
+          <g className="nt-chart-grid">
+            {yTicks.map((tick) => (
+              <line
+                key={tick.position}
+                className="nt-chart-grid-line"
+                x1={plot.left}
+                x2={plot.right}
+                y1={crisp(tick.position)}
+                y2={crisp(tick.position)}
+              />
+            ))}
+          </g>
+          <g className="nt-chart-axis" data-axis="y">
+            {yTicks.map((tick) => (
+              <text
+                key={tick.position}
+                className="nt-chart-tick"
+                x={plot.left - TICK_GAP}
+                y={tick.position}
+                dy="0.32em"
+              >
+                {tick.label}
+              </text>
+            ))}
+          </g>
+          <g className="nt-chart-axis" data-axis="x">
+            {xTicks.map((tick) => (
+              <text
+                key={tick.position}
+                className="nt-chart-tick"
+                x={tick.position}
+                y={plot.bottom + TICK_GAP}
+                dy="0.71em"
+              >
+                {tick.label}
+              </text>
+            ))}
+          </g>
+          {children}
+        </svg>
+      </div>
+    </figure>
+  );
+}
