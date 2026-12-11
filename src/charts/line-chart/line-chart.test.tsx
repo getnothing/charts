@@ -117,6 +117,15 @@ describe('LineChart', () => {
       expect(labels).toContain('€2,000');
     });
 
+    it('never repeats a y label when the format is coarser than the tick step, nor warns about keys', () => {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const small = rows.map((row, index) => ({ ...row, revenue: [0.4, 1.2, 2, 1.6][index] ?? 0, costs: 0.5 }));
+      render(<Chart data={small} format={{ value: { maximumFractionDigits: 0 } }} />);
+      expect(texts('.nt-chart-axis[data-axis="y"] .nt-chart-tick')).toEqual(['0', '1', '2']);
+      expect(errors).not.toHaveBeenCalled();
+      errors.mockRestore();
+    });
+
     it("formats in en-US by default, not the runtime's locale, so the server and the browser agree", () => {
       render(<Chart locale={undefined} />);
       expect(texts('.nt-chart-axis[data-axis="y"] .nt-chart-tick')).toContain('1,000');

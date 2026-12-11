@@ -71,7 +71,7 @@ export function CartesianFrame({
           <g className="nt-chart-grid">
             {yTicks.map((tick) => (
               <line
-                key={tick.label}
+                key={tick.position}
                 className="nt-chart-grid-line"
                 x1={plot.left}
                 x2={plot.right}
@@ -82,7 +82,13 @@ export function CartesianFrame({
           </g>
           <g className="nt-chart-axis" data-axis="y">
             {yTicks.map((tick) => (
-              <text key={tick.label} className="nt-chart-tick" x={plot.left - TICK_GAP} y={tick.position} dy="0.32em">
+              <text
+                key={tick.position}
+                className="nt-chart-tick"
+                x={plot.left - TICK_GAP}
+                y={tick.position}
+                dy="0.32em"
+              >
                 {tick.label}
               </text>
             ))}
@@ -90,7 +96,7 @@ export function CartesianFrame({
           <g className="nt-chart-axis" data-axis="x">
             {xTicks.map((tick) => (
               <text
-                key={`${tick.label}@${tick.position}`}
+                key={tick.position}
                 className="nt-chart-tick"
                 x={tick.position}
                 y={plot.bottom + TICK_GAP}

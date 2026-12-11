@@ -28,18 +28,24 @@ export interface Tick {
   position: number;
   /** The label's extent along the axis, in px: its width on x, its line height on y. */
   size: number;
+  /** The label's text: two neighbours that read the same collide, wherever they sit. */
+  label?: string;
 }
 
 /**
  * The ticks to keep: every k-th tick, from the first, for the smallest k with which no two kept labels come closer
- * than `gap`. Ticks are in axis order.
+ * than `gap` or read the same. Ticks are in axis order.
  */
 export function thinTicks<T extends Tick>(ticks: readonly T[], gap = TICK_GAP): T[] {
   for (let stride = 1; stride < ticks.length; stride++) {
     const kept = ticks.filter((_, index) => index % stride === 0);
     const clear = kept.every((tick, at) => {
       const previous = kept[at - 1];
-      return !previous || Math.abs(tick.position - previous.position) - (previous.size + tick.size) / 2 >= gap;
+      return (
+        !previous ||
+        (Math.abs(tick.position - previous.position) - (previous.size + tick.size) / 2 >= gap &&
+          (tick.label === undefined || tick.label !== previous.label))
+      );
     });
     if (clear) return kept;
   }

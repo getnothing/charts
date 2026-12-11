@@ -118,6 +118,42 @@ function xFormatter(
   return (value) => (isDate(value) ? value.toISOString() : String(value));
 }
 
+/**
+ * Whether a number's label states it exactly: the label must read as the value does at full precision, or a gridline
+ * at 0.5 would be labelled "1" when the format rounds to units. Formats Intl refuses to widen are trusted as they are.
+ */
+function exactNumber(
+  locale: Locale,
+  options: Intl.NumberFormatOptions | undefined,
+): (value: number, label: string) => boolean {
+  let precise: Intl.NumberFormat;
+  try {
+    // The minimum the format resolves to (a currency's 2 decimals, lowered by a smaller maximum) pads as it does.
+    const resolved = new Intl.NumberFormat(locale, options).resolvedOptions();
+    const significant =
+      options?.minimumSignificantDigits !== undefined || options?.maximumSignificantDigits !== undefined;
+    precise = new Intl.NumberFormat(locale, {
+      ...options,
+      roundingIncrement: undefined,
+      roundingPriority: undefined,
+      ...(significant
+        ? {
+            minimumSignificantDigits: resolved.minimumSignificantDigits,
+            maximumSignificantDigits: 21,
+            minimumFractionDigits: undefined,
+            maximumFractionDigits: undefined,
+          }
+        : {
+            minimumFractionDigits: resolved.minimumFractionDigits,
+            maximumFractionDigits: Math.max(20, resolved.minimumFractionDigits ?? 0),
+          }),
+    });
+  } catch {
+    return () => true;
+  }
+  return (value, label) => precise.format(value) === label;
+}
+
 const round = (value: number): number => Math.round(value * 100) / 100;
 
 /** Keeps a label of this width inside [0, width], at a hundredth of a pixel. */
@@ -126,19 +162,22 @@ const clamp = (centre: number, size: number, width: number): number =>
 
 /**
  * Ticks of a continuous scale that fit: d3's nice ticks for fewer and fewer counts until none collide, then every k-th
- * of the last try. Each try formats its labels for its own step (months, then years…).
+ * of the last try. Each try formats its labels for its own step (months, then years…). A label that misstates its
+ * value (`exact`) is dropped, and two neighbours that read the same collide: every label kept is true and differs
+ * from its neighbours.
  */
 function fitTicks<Format extends (value: number) => string>(
   ticksFor: (count: number) => number[],
   start: number,
   formatFor: (ticks: number[]) => Format,
   measure: (value: number, label: string) => AxisTick & { size: number },
+  exact: (value: number, label: string) => boolean = () => true,
 ): { ticks: AxisTick[]; format: Format } {
   for (let count = Math.max(start, 2); ; count--) {
     const values = ticksFor(count);
     const format = formatFor(values);
     const ticks = values.map((value) => measure(value, format(value)));
-    const kept = thinTicks(ticks);
+    const kept = thinTicks(ticks.filter((tick, index) => exact(values[index] ?? Number.NaN, tick.label)));
     if (kept.length === ticks.length || count <= 2)
       return { ticks: kept.map(({ label, position }) => ({ label, position })), format };
   }
@@ -168,6 +207,7 @@ export function layoutCartesian({ xValues, yValues, width, height, locale, forma
     yCount,
     () => formatValue,
     (value, label) => ({ label, position: round(yScale(value)), size: TICK_FONT_SIZE }),
+    exactNumber(locale, format?.value),
   );
   const left = Math.ceil(Math.max(0, ...yTicks.map((tick) => textWidth(tick.label))) + TICK_GAP);
   const right = Math.max(width - RIGHT, left + 1);
@@ -245,6 +285,8 @@ export function layoutCartesian({ xValues, yValues, width, height, locale, forma
         const size = textWidth(label);
         return { label, size, position: clamp(position(key), size, width) };
       },
+      // A date label names the period its tick falls in: true. A number must read as its value.
+      xKind === 'linear' ? exactNumber(locale, format?.x) : undefined,
     );
     xTicks = fitted.ticks;
     formatX = fitted.format;

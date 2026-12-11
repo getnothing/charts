@@ -42,6 +42,11 @@ describe('ticks', () => {
     ).toHaveLength(1);
     expect(thinTicks([])).toEqual([]);
   });
+
+  it('treats two equal neighbouring labels as a collision', () => {
+    const ticks = ['0', '1', '1', '2', '2'].map((label, index) => ({ label, position: index * 100, size: 10 }));
+    expect(thinTicks(ticks).map((tick) => tick.label)).toEqual(['0', '1', '2']);
+  });
 });
 
 describe('layoutCartesian', () => {
@@ -104,6 +109,41 @@ describe('layoutCartesian', () => {
     expect(xTicks[0]?.label).toBe('janvier');
     const numbers = layout({ xValues: [2020, 2021, 2022, 2023], format: { x: { useGrouping: false } } });
     expect(numbers.xTicks.map((tick) => tick.label)).toContain('2021');
+  });
+
+  describe('when the format is coarser than the tick step', () => {
+    const labels = (ticks: AxisTick[]) => ticks.map((tick) => tick.label);
+
+    it('labels each y gridline with its own value, once', () => {
+      const { yTicks, y } = layout({ yValues: [0.4, 1.2, 2], format: { value: { maximumFractionDigits: 0 } } });
+      // Not 0, 1, 1, 2, 2: the gridlines at 0.5 and 1.5 would read 1 and 2.
+      expect(labels(yTicks)).toEqual(['0', '1', '2']);
+      for (const tick of yTicks) expect(tick.position).toBe(Math.round(y(Number(tick.label)) * 100) / 100);
+    });
+
+    it('labels each x tick of a linear axis with its own value, once', () => {
+      const { xTicks, x } = layout({
+        xValues: [0.3, 0.9, 1.6, 2.7],
+        width: 960,
+        format: { x: { maximumFractionDigits: 0 } },
+      });
+      expect(new Set(labels(xTicks)).size).toBe(xTicks.length);
+      expect(xTicks.length).toBeGreaterThan(1);
+      for (const tick of xTicks) expect(tick.position).toBe(Math.round(x(Number(tick.label))! * 100) / 100);
+    });
+
+    it('never repeats a date label in neighbouring x ticks', () => {
+      const { xTicks } = layout({ xValues: months(30), width: 960, format: { x: { year: 'numeric' } } });
+      expect(labels(xTicks)).toEqual(['2026', '2027', '2028']);
+    });
+
+    it('keeps the true labels of other formats', () => {
+      const percent = layout({ yValues: [0, 0.25], format: { value: { style: 'percent' } } });
+      expect(new Set(labels(percent.yTicks)).size).toBe(percent.yTicks.length);
+      expect(labels(percent.yTicks)).not.toContain('13%');
+      const significant = layout({ yValues: [0, 3], format: { value: { minimumSignificantDigits: 2 } } });
+      expect(labels(significant.yTicks)).toContain('1.0');
+    });
   });
 
   it('orders a time or linear axis by x, and keeps data order on a band axis', () => {
