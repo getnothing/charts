@@ -1,0 +1,124 @@
+---
+title: LineChart
+description: One or more lines over a time, number or category axis, on the cartesian frame.
+order: 3
+---
+
+A LineChart draws one or more series over a shared x axis. It builds the cartesian frame that Area and Bar reuse: the
+scales, the dashed grid, the tick labels and the sizing.
+
+<Callout>
+  `experimental`, and static for now: the legend, keyboard data points, tooltip and data table come with the interaction
+  layer. Until then the drawing is hidden from assistive technology, and the title and description carry the chart.
+</Callout>
+
+```tsx
+'use client';
+import { LineChart } from '@getnothing/charts';
+
+const rows = [
+  { month: new Date('2026-01-01'), revenue: 1200, costs: 800 },
+  { month: new Date('2026-02-01'), revenue: 1500, costs: 900 },
+  { month: new Date('2026-03-01'), revenue: 1100, costs: 950 },
+];
+
+<LineChart
+  title="Revenue and costs"
+  description="Monthly, first quarter 2026"
+  data={rows}
+  x="month"
+  series={[
+    { key: 'revenue', label: 'Revenue' },
+    { key: 'costs', label: 'Costs' },
+  ]}
+/>;
+```
+
+## Data
+
+- `data` is one object per x value, and `x` names the field that holds it. The first usable value picks the axis:
+  `Date`s make a time axis, numbers a linear one, strings categories in data order. A time or linear axis is sorted by
+  x.
+- Each entry of `series` names a numeric field with `key` and gives it a `label`. `null` and non-finite values are
+  gaps: the line breaks there.
+- The y axis starts at zero, or below it for negative values, and ends on a round number.
+
+## Name
+
+The chart is a `figure` with `role="group"`, labelled by its `title` and described by its `description`, both shown
+above the plot.
+
+## Formats
+
+`locale` and `format` set how numbers and dates read, with `Intl`:
+
+```tsx
+<LineChart
+  locale="fr-FR"
+  format={{
+    value: { style: 'currency', currency: 'EUR', notation: 'compact' },
+    x: { month: 'long' },
+  }}
+  {...props}
+/>
+```
+
+- `format.value` takes `Intl.NumberFormat` options; `format.x` takes `Intl.DateTimeFormat` options for dates and
+  `Intl.NumberFormat` options for numbers (`{ useGrouping: false }` for years).
+- Dates are read in UTC, unless `format.x.timeZone` says otherwise, and their labels follow the tick step: years,
+  months, days or hours.
+- `locale` defaults to the runtime's. Set it when rendering on the server, so the server and the browser agree.
+
+## Look
+
+- No axis lines and no tick lines: a horizontal grid only, dashed `--nt-chart-grid-dash`, in `--nt-border` at 50 %.
+- Tick labels in `--nt-text-subtle`, with tabular numbers. They drop out before two come closer than 8px.
+- Lines `--nt-chart-stroke-width` (1.5px) wide. `curve` joins the points: `monotone` (smooth, never past a value, the
+  default), `linear` or `step`.
+
+## Series
+
+Each series takes, from its position:
+
+| Position | Colour         | Dash array  | Marker   |
+| -------- | -------------- | ----------- | -------- |
+| 1        | `--nt-chart-1` | solid       | circle   |
+| 2        | `--nt-chart-2` | dashed      | square   |
+| 3        | `--nt-chart-3` | dotted      | triangle |
+| 4        | `--nt-chart-4` | dash-dot    | diamond  |
+| 5        | `--nt-chart-5` | long dashes | cross    |
+
+A sixth series starts over. `color` picks another colour token; the dash array and the marker stay. Markers show at
+every point while points are at least 16px apart; a point with no neighbour always shows its marker. In forced-colours
+mode every series draws in `CanvasText`, and the dashes and markers tell them apart.
+
+## Size
+
+The width follows the container. The server renders at 640px; after hydration, `ResizeObserver` measures the plot and
+lays the chart out again, so tick text is never stretched. `height` sets the height of the plot with its x labels,
+240px by default.
+
+## Props
+
+| Prop          | Type                                                         | Default      | Description                                    |
+| ------------- | ------------------------------------------------------------ | ------------ | ---------------------------------------------- |
+| `data`        | `readonly Datum[]`                                           | (required)   | One object per x value.                        |
+| `x`           | `keyof Datum`                                                | (required)   | The field of the x value.                      |
+| `series`      | `readonly { key; label; color?: 1 \| 2 \| 3 \| 4 \| 5 }[]`   | (required)   | The lines, in order.                           |
+| `title`       | `string`                                                     | (required)   | The chart's name, shown above it.              |
+| `description` | `string`                                                     |              | What it shows, shown under the title.          |
+| `locale`      | `string \| readonly string[]`                                |              | Locale of numbers and dates.                   |
+| `format`      | `{ value?: NumberFormatOptions; x?: DateTimeFormatOptions }` |              | `Intl` options of the values and the x values. |
+| `height`      | `number`                                                     | `240`        | Height in px, x labels included.               |
+| `curve`       | `'linear' \| 'monotone' \| 'step'`                           | `'monotone'` | How the line joins the points.                 |
+
+Every other prop goes to the `<figure>`.
+
+## Styling hooks
+
+- The root: `.nt-chart.nt-line-chart`, with `data-x-scale` (`time | linear | band`), `data-curve`, `data-measured` once
+  measured and `data-empty` without values.
+- The frame: `.nt-chart-header`, `.nt-chart-title`, `.nt-chart-description`, `.nt-chart-plot`, `.nt-chart-svg`,
+  `.nt-chart-grid`, `.nt-chart-grid-line`, `.nt-chart-axis[data-axis]`, `.nt-chart-tick` and `.nt-chart-marks`.
+- A series: `.nt-chart-series` with `data-series`, `data-pattern` and `data-marker`, holding `.nt-chart-line` and
+  `.nt-chart-marker`.
