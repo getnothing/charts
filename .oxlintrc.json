@@ -1,0 +1,4 @@
+{
+  "extends": ["./node_modules/@getnothing/oxlint/oxlintrc.json"],
+  "ignorePatterns": [".agents/**", ".claude/**", "docs.config.ts", "docs/site/**"]
+}
