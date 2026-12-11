@@ -1,0 +1,124 @@
+---
+title: AreaChart
+description: One or more areas over a time, number or category axis, side by side or stacked.
+order: 4
+---
+
+An AreaChart draws one or more series as areas over a shared x axis, on the same cartesian frame as
+[LineChart](./line-chart.mdx), with the same legend, keyboard data points, tooltip and data table. With `stacked`, each
+series sits on the ones before it, so the top edge reads as their total.
+
+<Callout>`experimental`: the props and styling hooks may still change before it is marked stable.</Callout>
+
+```tsx
+'use client';
+import { AreaChart } from '@getnothing/charts';
+
+const rows = [
+  { month: new Date('2026-01-01'), web: 1200, mobile: 800 },
+  { month: new Date('2026-02-01'), web: 1500, mobile: 900 },
+  { month: new Date('2026-03-01'), web: 1100, mobile: 950 },
+];
+
+<AreaChart
+  title="Visits"
+  description="By channel, first quarter 2026"
+  data={rows}
+  x="month"
+  series={[
+    { key: 'web', label: 'Web' },
+    { key: 'mobile', label: 'Mobile' },
+  ]}
+  stacked
+/>;
+```
+
+## Data
+
+As for LineChart: `data` is one object per x value, `x` names its field (`Date`s, numbers or strings), and each entry of
+`series` names a numeric field with `key` and gives it a `label`. `null` and non-finite values are gaps: the area breaks
+there. Without `stacked`, every area goes from zero to its value; the later series are drawn over the earlier ones.
+
+## Stacked
+
+`stacked` puts each series on top of the ones before it: the first series is at the bottom, and the top edge of the
+last one is the total. The y axis is scaled to the totals.
+
+- The values of a stack should share a sign: all positive, or all negative.
+- A gap counts as zero for the series above it; the series with the gap breaks there.
+- A series toggled off in the legend stays in the stack, dimmed to 30 %, so the others do not move.
+- A point's name, the tooltip and the data table give each series' own value, never the running total: "March 2026:
+  Web 1,100; Mobile 950".
+- Up and Down follow the stack: Up moves to the series drawn above, Down to the one below.
+
+## Keyboard and tooltip
+
+The plot is one tab stop, after the legend. Then:
+
+| Key         | Does                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------- |
+| Left, Right | Moves to the previous or next x value of the same series, over gaps                     |
+| Home, End   | Moves to the first or last point of the series                                          |
+| Up, Down    | Stacked: up or down the stack. Otherwise: the previous or next series with a value at x |
+| Escape      | Hides the tooltip; the next move shows it again                                         |
+
+The points sit on the top edge of each area. Each is named with its x value and every visible series' value there,
+formatted like the chart. Hover and focus open the same tooltip, as on [LineChart](./line-chart.mdx#keyboard-and-tooltip).
+
+## Look
+
+- Each area fades from its series colour at 10 % at its top to nothing at its bottom (an SVG gradient, with an id from
+  `useId`), under a line `--nt-chart-stroke-width` (1.5px) wide.
+- `curve` joins the points: `monotone` (smooth, never past a value, the default), `linear` or `step`.
+- The frame is LineChart's: a dashed horizontal grid, tick labels in `--nt-text-subtle`, no axis or tick lines.
+
+## Patterns
+
+With more than one series, each area gets a fill pattern from its position, drawn in its colour over the fade, so colour
+is never the only cue, also where areas overlap:
+
+| Position | Colour         | Fill            |
+| -------- | -------------- | --------------- |
+| 1        | `--nt-chart-1` | solid (no mark) |
+| 2        | `--nt-chart-2` | diagonal hatch  |
+| 3        | `--nt-chart-3` | dots            |
+| 4        | `--nt-chart-4` | cross-hatch     |
+| 5        | `--nt-chart-5` | vertical lines  |
+
+A sixth series starts over. `patterns` decides when: `'auto'` (the default) with more than one series, `'always'`, or
+`'never'`. The legend and the tooltip show each series as a tint of its colour with its pattern, under its edge. In
+forced-colours mode every series draws in `CanvasText`, and the patterns, at full strength, tell them apart.
+
+## Size, formats and words
+
+As for [LineChart](./line-chart.mdx): the width follows the container (640px on the server), `height` is 240px by
+default, `locale` defaults to `'en-US'`, `format` takes `Intl` options and `labels` holds the chart's own words.
+
+## Props
+
+| Prop          | Type                                                         | Default      | Description                                    |
+| ------------- | ------------------------------------------------------------ | ------------ | ---------------------------------------------- |
+| `data`        | `readonly Datum[]`                                           | (required)   | One object per x value.                        |
+| `x`           | `keyof Datum`                                                | (required)   | The field of the x value.                      |
+| `series`      | `readonly { key; label; color?: 1 \| 2 \| 3 \| 4 \| 5 }[]`   | (required)   | The areas, in order; stacked, bottom first.    |
+| `title`       | `string`                                                     | (required)   | The chart's name, shown above it.              |
+| `description` | `string`                                                     |              | What it shows, shown under the title.          |
+| `locale`      | `string \| readonly string[]`                                | `'en-US'`    | Locale of numbers and dates.                   |
+| `format`      | `{ value?: NumberFormatOptions; x?: DateTimeFormatOptions }` |              | `Intl` options of the values and the x values. |
+| `height`      | `number`                                                     | `240`        | Height in px, x labels included.               |
+| `curve`       | `'linear' \| 'monotone' \| 'step'`                           | `'monotone'` | How the edge joins the points.                 |
+| `stacked`     | `boolean`                                                    | `false`      | Stacks the series, the first at the bottom.    |
+| `patterns`    | `'auto' \| 'always' \| 'never'`                              | `'auto'`     | When series get a fill pattern.                |
+| `labels`      | `{ legend?; lastVisible?; points?; showData?; x? }`          |              | The chart's own words, to translate.           |
+
+Every other prop goes to the `<figure>`.
+
+## Styling hooks
+
+- The root: `.nt-chart.nt-area-chart`, with `data-x-scale`, `data-curve`, `data-stacked` when stacked, `data-measured`
+  once measured, `data-empty` without values and `data-patterns` when series get patterns.
+- A series: `.nt-chart-series` with `data-series`, `data-fill` (`solid | diagonal | dots | cross-hatch | vertical`) and
+  `data-hidden` when toggled off. It holds its `.nt-area-chart-gradient` (two `.nt-area-chart-stop[data-stop]`), its
+  `.nt-chart-fill` pattern (`.nt-chart-fill-base`, `.nt-chart-fill-mark`), the `.nt-area-chart-fill` area, the
+  `.nt-area-chart-pattern` overlay and the `.nt-chart-line` edge.
+- The frame, the legend, the interaction layer, the tooltip and the data table have LineChart's classes.
