@@ -3,3 +3,4 @@
 @layer nothing.reset, nothing.tokens, nothing.theme, nothing.base, nothing.components, nothing.charts;
 
 @import './styles/tokens.css';
+@import './charts/sparkline/sparkline.css';

@@ -65,7 +65,7 @@
     "@getnothing/oxfmt": ">=0.1.0 <1",
     "@getnothing/oxlint": ">=0.1.0 <1",
     "@getnothing/typescript": ">=0.1.0 <1",
-    "@getnothing/ui": ">=0.19.2 <1",
+    "@getnothing/ui": ">=0.20.0 <1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -82,7 +82,7 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@getnothing/ui": ">=0.19.2 <1",
+    "@getnothing/ui": ">=0.20.0 <1",
     "react": "^19.0.0"
   },
   "engines": {
