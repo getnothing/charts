@@ -66,6 +66,41 @@ ADR-021 (version ranges) and ADR-022 (charts).
     `data-pattern` and `data-marker`. Markers show at every point while points are at least 16px apart; a point with
     no neighbour always shows its marker. The `patterns` prop of ADR-022 §4 comes with the interaction layer (UIL-182).
 - **Consequences:** the width estimate leans wide, so a real font leaves a little more room than planned, never less;
-  a theme with a much larger `--nt-font-size` would need the estimate to read it. Until UIL-182 the plot is
-  `aria-hidden`: the chart is named and described, but its values reach assistive technology only once points and the
-  data table land.
+  a theme with a much larger `--nt-font-size` would need the estimate to read it. The plot's values reach assistive
+  technology through the points and the data table of ADR-003.
+
+## ADR-003 — The interaction layer: points per series, shared parts in the frame
+
+- **Status:** Accepted on 2026-12-11 (UIL-182), implementing ADR-022 §4 on LineChart.
+- **Context:** ADR-022 §4 asks for a legend, keyboard data points with ui's `RovingFocus`, a tooltip on ui's `Popper`,
+  a data table and patterns, shared by every cartesian type. `RovingFocus` moves along one list of items, while the
+  plot is two-dimensional (x, and series at an x). A point's name holds every visible series' value at its x, so a
+  point per x would be enough to read the values, but Up and Down would then move nothing a screen reader hears.
+- **Decision:**
+  - **One focusable point per series and x value**, a `circle` with `role="img"`, inside a `g` with `role="group"`;
+    `RovingFocusGroup` and `RovingFocusItem` (with `asChild`) keep one tab stop and the tab stop follows the focus.
+    Our key handler runs on the item and calls `preventDefault`, so ui's one-dimensional arrow handling stands down.
+    The model is pure (`src/cartesian/points.ts`): Left and Right move along x in the same series, over its gaps; Home
+    and End go to its ends; Up and Down move to the previous or next visible series with a value at this x. Nothing
+    wraps. Points sharing an x share a name; moving between series moves the focus, so the name is read again.
+  - **Names and the tooltip write x in full**, sized to the spacing of the data (`formatPoint` in the layout), not to
+    the tick step: "Mar" is a good tick, "March 2026" a good name.
+  - **The SVG is `role="none"`**, its grid, ticks and marks `aria-hidden`: only the points reach assistive technology.
+  - **Hidden series** stay drawn at 30 % and keep the y scale, so the others do not move when one is toggled; they
+    leave the names, the tooltip and the keyboard. Hidden state is kept by series key, and the last visible series
+    cannot be hidden. The legend shows with more than one series.
+  - **Tooltip.** `PopperContent` with ui's `nt-popover-content` class, so it is the Popover surface and follows its
+    tokens; `nt-chart-tooltip` overrides padding and motion in `nothing.charts`, a later layer. `Presence` keeps it
+    while it exits. 50 ms is `calc(var(--nt-duration-normal) * 0.3125)` (160 ms × 0.3125): it scales with the motion
+    tokens and is 0 under reduced motion. The anchor is a virtual element at the active point, a new object when the
+    point moves, which makes `Popper` place it again.
+  - **The legend and the "Show data" toggle are ui's `Button`** (ghost, neutral, small): the last visible series uses
+    `focusableWhenDisabled`, described by a `hidden` reason. The table's caption uses ui's `VISUALLY_HIDDEN_STYLE`.
+  - **Words** come from a `labels` prop with English defaults, as ui's `loadingLabel`.
+  - **Fills** (`SeriesFill`, for Area, Bar and Donut) are one `<pattern>` per series, declared inside the series' `g`:
+    a pattern's content inherits from where it is declared, so `currentColor` is the series colour there, and the
+    system colour under forced colours. Ids come from `useId`. Lines use dash arrays and markers; `patterns="auto"`
+    turns both on with more than one series.
+- **Consequences:** the DOM holds one point per series and x value: a 3-series, 365-day chart has about 1,100 circles.
+  That is fine for the charts ADR-022 targets; a type made for thousands of points would need a single moving focus
+  target instead. The tooltip depends on ui's Popover class names staying as they are (they are in ui's contract).
