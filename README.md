@@ -14,8 +14,7 @@
 <p align="center"><img src=".github/assets/hero.webp" width="860" alt="The nothing charts docs site home: the title, the install command and the spec sheet" /></p>
 
 > [!WARNING]
-> Early development. The package, its checks, its contract snapshot and its docs site are in place; no chart type has
-> shipped yet, so nothing is released. Sparkline comes first. Part of [getnothing](https://github.com/getnothing);
+> Early development. Sparkline is the first chart type, `experimental`; Line, Area, Bar and Donut come next. Part of [getnothing](https://github.com/getnothing);
 > built on [nothing ui](https://github.com/getnothing/ui).
 
 ## 📖 Table of Contents
@@ -40,13 +39,13 @@ Every type meets the same accessibility contract: a required title, patterns by 
 legend of toggle buttons, data points reachable with the arrow keys, a "Show data" table, reduced motion and forced
 colours.
 
-| Type      | Status  | Notes                                                 |
-| --------- | ------- | ----------------------------------------------------- |
-| Sparkline | next    | no axes, `role="img"` with a generated summary, no JS |
-| Line      | planned | builds the cartesian frame and the keyboard layer     |
-| Area      | planned | fills from the series colour, 10 % to 0 %             |
-| Bar       | planned | grouped, stacked and horizontal                       |
-| Donut     | planned | arrow keys move between slices                        |
+| Type      | Status       | Notes                                                 |
+| --------- | ------------ | ----------------------------------------------------- |
+| Sparkline | experimental | no axes, `role="img"` with a generated summary, no JS |
+| Line      | planned      | builds the cartesian frame and the keyboard layer     |
+| Area      | planned      | fills from the series colour, 10 % to 0 %             |
+| Bar       | planned      | grouped, stacked and horizontal                       |
+| Donut     | planned      | arrow keys move between slices                        |
 
 ## ⚙️ How it works
 
@@ -75,8 +74,15 @@ React 19 and nothing ui are peer dependencies.
 @import '@getnothing/charts/charts.css';
 ```
 
-Both stylesheets start with the same layer statement, so the order holds whichever loads first. Chart components are
-exported from `@getnothing/charts` as they land.
+Both stylesheets start with the same layer statement, so the order holds whichever loads first.
+
+```tsx
+import { Sparkline } from '@getnothing/charts';
+
+// A server component: no `'use client'`, no JavaScript in the browser.
+<Sparkline title="Revenue" data={[1200, 980, 1600, 1450]} variant="area" dot />;
+// role="img", named "Revenue: 4 values, first 1,200, last 1,450, minimum 980, maximum 1,600"
+```
 
 ## 📜 Public contract
 

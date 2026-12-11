@@ -1,0 +1,70 @@
+---
+title: Sparkline
+description: A word-sized trend with no axes, rendered on the server and named by a summary of its values.
+order: 2
+---
+
+A Sparkline draws a series of numbers as a line, or a line over a fill, with no axes, no tooltip and no JavaScript in
+the browser. It is a server component: use it in a dashboard tile, a table cell or next to a figure.
+
+<Callout>
+  `experimental`: its props may change in a minor release until it meets the whole accessibility contract.
+</Callout>
+
+```tsx
+import { Sparkline } from '@getnothing/charts';
+
+<Sparkline title="Revenue" data={[1200, 980, 1600, 1450]} />;
+```
+
+## Name
+
+It renders `role="img"`, named by a summary of its values, with the numbers formatted by `Intl.NumberFormat`:
+
+> Revenue: 4 values, first 1,200, last 1,450, minimum 980, maximum 1,600
+
+- `title` says what the values measure and starts the name. Without it, the name starts at the count.
+- `locale` and `formatOptions` format the numbers, as `Intl.NumberFormat` takes them:
+  `formatOptions={{ style: 'percent' }}`. `locale` changes the number format only, not the words: `locale="fr-FR"`
+  writes `1 200` for `1,200`, and the sentence stays English (translate it with `label`).
+- `locale` defaults to `'en-US'`, not the runtime's locale, so the name rendered on the server is the one hydrated in the
+  browser.
+- `label` replaces the whole name: to translate it, or to say what matters, such as "Revenue, up 21 % this week".
+- With no finite value the name is "Revenue: no data", and nothing is drawn.
+
+## Variants
+
+```tsx
+<Sparkline title="Visits" data={visits} />                      {/* line */}
+<Sparkline title="Visits" data={visits} variant="area" />       {/* line over a 10 % → 0 % fill */}
+<Sparkline title="Visits" data={visits} dot />                  {/* marks the last value */}
+<Sparkline title="Visits" data={[null, 4, 6, null, 5]} />       {/* null and NaN are gaps */}
+```
+
+A series with a single value shows it as a dot.
+
+## Size and colour
+
+The SVG stretches to its box (`preserveAspectRatio="none"`) while its strokes stay 1.5px
+(`vector-effect: non-scaling-stroke`), so it needs no measuring. It fills the inline size of its container and is `2rem`
+tall: size it with a class or with `width` and `height`, which win over these defaults (`width={120} height={40}` draws
+it 120 × 40 pixels). Either one alone keeps the other default.
+
+The colour is ui's first chart colour, `--nt-chart-1`; `series={2}` to `series={5}` take the others. Set `color` in CSS
+to use any other. In forced-colours mode it draws in `CanvasText`.
+
+## Props
+
+| Prop            | Type                          | Default    | Description                                                  |
+| --------------- | ----------------------------- | ---------- | ------------------------------------------------------------ |
+| `data`          | `readonly (number \| null)[]` | (required) | The values, in order; `null` and non-finite values are gaps. |
+| `variant`       | `'line' \| 'area'`            | `'line'`   | `area` fills under the line.                                 |
+| `dot`           | `boolean`                     | `false`    | Marks the last value with a dot.                             |
+| `series`        | `1 \| 2 \| 3 \| 4 \| 5`       | `1`        | The colour token, `--nt-chart-<series>`.                     |
+| `title`         | `string`                      |            | What the values measure; starts the generated name.          |
+| `label`         | `string`                      |            | Replaces the generated name.                                 |
+| `locale`        | `string \| readonly string[]` | `'en-US'`  | Locale of the numbers in the name; the words stay English.   |
+| `formatOptions` | `Intl.NumberFormatOptions`    |            | Options of the numbers in the name.                          |
+
+Every other prop goes to the `<svg>`. Classes: `.nt-sparkline`, `.nt-sparkline-line`, `.nt-sparkline-area` and
+`.nt-sparkline-dot`; data attributes: `data-variant`, `data-series`, `data-dot` and `data-empty`.

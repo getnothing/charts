@@ -30,5 +30,6 @@ ADR-021 (version ranges) and ADR-022 (charts).
     layer and the subpaths are `stable` from the start.
   - `src/index.ts` uses named exports only; `export *` is refused, so no public name escapes the snapshot.
 - **Consequences:** the contract rules exist twice (ui and charts) until the shared step lands in `getnothing/config`;
-  a change to ADR-020's rules is made in both. Meta props are not yet validated against the TypeScript props as ui's
-  registry does: the first chart type adds that check.
+  a change to ADR-020's rules is made in both. Meta props are validated against the TypeScript props, as ui's registry
+  does, since the first chart type (UIL-180, `src/meta/props.test.ts`): a meta documents exactly the members of its
+  part's `<Part>Props` interface.

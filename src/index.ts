@@ -1,3 +1,4 @@
 // Public entry of @getnothing/charts. Each chart type is exported here, by name, when it lands (ADR-022 §6:
 // Sparkline, then Line, then Area, Bar and Donut). Named exports only: `export *` would hide names from the contract.
-export {};
+export { Sparkline } from './charts/sparkline/index.ts';
+export type { SparklineProps, SparklineSeries, SparklineVariant } from './charts/sparkline/index.ts';

@@ -1,0 +1,70 @@
+@layer nothing.charts {
+  .nt-sparkline {
+    /* The series colour: ui's chart tokens. `color` on the element or an ancestor class overrides it. */
+    color: var(--nt-chart-1);
+    display: block;
+    box-sizing: border-box;
+    /* Half a stroke, so the extremes are not clipped; the dot widens it. The drawing overflows into it. */
+    padding: calc(var(--nt-chart-stroke-width) / 2);
+    overflow: visible;
+  }
+
+  /* The default size, only where the `width` and `height` attributes are absent: a layered rule would beat them. */
+  .nt-sparkline:not([width]) {
+    inline-size: 100%;
+  }
+
+  .nt-sparkline:not([height]) {
+    block-size: 2rem;
+  }
+
+  .nt-sparkline[data-series='2'] {
+    color: var(--nt-chart-2);
+  }
+
+  .nt-sparkline[data-series='3'] {
+    color: var(--nt-chart-3);
+  }
+
+  .nt-sparkline[data-series='4'] {
+    color: var(--nt-chart-4);
+  }
+
+  .nt-sparkline[data-series='5'] {
+    color: var(--nt-chart-5);
+  }
+
+  .nt-sparkline[data-dot] {
+    padding: calc(var(--nt-chart-stroke-width) * 2);
+  }
+
+  .nt-sparkline-line,
+  .nt-sparkline-dot {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: var(--nt-chart-stroke-width);
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* A round-capped zero-length segment: a dot of this diameter, in screen pixels. */
+  .nt-sparkline-dot {
+    stroke-width: calc(var(--nt-chart-stroke-width) * 4);
+  }
+
+  /* The series colour at 10 % on the line, fading to 0 % at the bottom (ADR-022 §5). Without masks: a flat 10 %. */
+  .nt-sparkline-area {
+    fill: currentColor;
+    fill-opacity: 0.1;
+    stroke: none;
+    mask-image: linear-gradient(to bottom, #000, transparent);
+  }
+
+  /* As specific as the series rules, which it must beat. */
+  @media (forced-colors: active) {
+    .nt-sparkline[data-series] {
+      color: CanvasText;
+    }
+  }
+}
