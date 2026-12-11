@@ -27,11 +27,17 @@ export interface SparklineProps extends Omit<
   title?: string | undefined;
   /** Replaces the generated accessible name. Use it to translate the summary or to say what matters in the trend. */
   label?: string | undefined;
-  /** Locale of the numbers in the generated name, as `Intl.NumberFormat` takes it. Defaults to the runtime's. */
+  /**
+   * Locale of the numbers in the generated name, as `Intl.NumberFormat` takes it: `'fr-FR'` writes 1 200 for 1,200. The
+   * words stay English. Defaults to `'en-US'`, not the runtime's, so the server and the browser render the same name.
+   */
   locale?: string | readonly string[] | undefined;
   /** Options of the numbers in the generated name, as `Intl.NumberFormat` takes them, e.g. `{ style: 'percent' }`. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
 }
+
+/** The summary's words are English: its numbers are too, unless `locale` says otherwise. */
+const DEFAULT_LOCALE = 'en-US';
 
 /** The viewBox is a fixed square: the SVG stretches it to any box, so only the proportions of the data matter. */
 const SIZE = 100;
@@ -84,7 +90,7 @@ export function Sparkline({
   series = 1,
   title,
   label,
-  locale,
+  locale = DEFAULT_LOCALE,
   formatOptions,
   className,
   ...props

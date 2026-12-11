@@ -25,7 +25,10 @@ It renders `role="img"`, named by a summary of its values, with the numbers form
 
 - `title` says what the values measure and starts the name. Without it, the name starts at the count.
 - `locale` and `formatOptions` format the numbers, as `Intl.NumberFormat` takes them:
-  `formatOptions={{ style: 'percent' }}`.
+  `formatOptions={{ style: 'percent' }}`. `locale` changes the number format only, not the words: `locale="fr-FR"`
+  writes `1 200` for `1,200`, and the sentence stays English (translate it with `label`).
+- `locale` defaults to `'en-US'`, not the runtime's locale, so the name rendered on the server is the one hydrated in the
+  browser.
 - `label` replaces the whole name: to translate it, or to say what matters, such as "Revenue, up 21 % this week".
 - With no finite value the name is "Revenue: no data", and nothing is drawn.
 
@@ -44,7 +47,8 @@ A series with a single value shows it as a dot.
 
 The SVG stretches to its box (`preserveAspectRatio="none"`) while its strokes stay 1.5px
 (`vector-effect: non-scaling-stroke`), so it needs no measuring. It fills the inline size of its container and is `2rem`
-tall: size it with a class or `width` and `height`.
+tall: size it with a class or with `width` and `height`, which win over these defaults (`width={120} height={40}` draws
+it 120 × 40 pixels). Either one alone keeps the other default.
 
 The colour is ui's first chart colour, `--nt-chart-1`; `series={2}` to `series={5}` take the others. Set `color` in CSS
 to use any other. In forced-colours mode it draws in `CanvasText`.
@@ -59,7 +63,7 @@ to use any other. In forced-colours mode it draws in `CanvasText`.
 | `series`        | `1 \| 2 \| 3 \| 4 \| 5`       | `1`        | The colour token, `--nt-chart-<series>`.                     |
 | `title`         | `string`                      |            | What the values measure; starts the generated name.          |
 | `label`         | `string`                      |            | Replaces the generated name.                                 |
-| `locale`        | `string \| readonly string[]` |            | Locale of the numbers in the name.                           |
+| `locale`        | `string \| readonly string[]` | `'en-US'`  | Locale of the numbers in the name; the words stay English.   |
 | `formatOptions` | `Intl.NumberFormatOptions`    |            | Options of the numbers in the name.                          |
 
 Every other prop goes to the `<svg>`. Classes: `.nt-sparkline`, `.nt-sparkline-line`, `.nt-sparkline-area` and

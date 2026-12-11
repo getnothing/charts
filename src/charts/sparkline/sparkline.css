@@ -4,11 +4,18 @@
     color: var(--nt-chart-1);
     display: block;
     box-sizing: border-box;
-    inline-size: 100%;
-    block-size: 2rem;
     /* Half a stroke, so the extremes are not clipped; the dot widens it. The drawing overflows into it. */
     padding: calc(var(--nt-chart-stroke-width) / 2);
     overflow: visible;
+  }
+
+  /* The default size, only where the `width` and `height` attributes are absent: a layered rule would beat them. */
+  .nt-sparkline:not([width]) {
+    inline-size: 100%;
+  }
+
+  .nt-sparkline:not([height]) {
+    block-size: 2rem;
   }
 
   .nt-sparkline[data-series='2'] {

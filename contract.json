@@ -138,6 +138,7 @@
       "parent": "part sparkline/Sparkline",
       "detail": {
         "type": "string | readonly string[]",
+        "default": "'en-US'",
         "required": false
       }
     },

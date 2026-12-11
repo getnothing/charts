@@ -53,8 +53,9 @@ export const meta: ChartMeta = {
         {
           name: 'locale',
           type: 'string | readonly string[]',
+          default: "'en-US'",
           description:
-            "Locale of the numbers in the generated name, as `Intl.NumberFormat` takes it. Defaults to the runtime's.",
+            'Locale of the numbers in the generated name, as `Intl.NumberFormat` takes it; the words stay English. A fixed default, so the server and the browser agree.',
         },
         {
           name: 'formatOptions',

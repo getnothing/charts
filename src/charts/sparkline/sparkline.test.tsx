@@ -7,6 +7,16 @@ import { renderToString } from 'react-dom/server';
 import { Sparkline } from './sparkline.tsx';
 
 const source = readFileSync(join(import.meta.dirname, 'sparkline.tsx'), 'utf8');
+const stylesheet = readFileSync(join(import.meta.dirname, 'sparkline.css'), 'utf8');
+
+/** A runtime whose default locale is French: `Intl.NumberFormat()` without a locale groups with a narrow space. */
+function frenchRuntime(): void {
+  const Native = Intl.NumberFormat;
+  const French = function NumberFormat(locales?: string | readonly string[], options?: Intl.NumberFormatOptions) {
+    return new Native(locales ?? 'fr-FR', options);
+  } as unknown as typeof Intl.NumberFormat;
+  vi.spyOn(Intl, 'NumberFormat').mockImplementation(French);
+}
 
 function svg(): SVGSVGElement {
   const element = document.querySelector('svg.nt-sparkline');
@@ -15,6 +25,10 @@ function svg(): SVGSVGElement {
 }
 
 describe('Sparkline', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   describe('accessible name', () => {
     it('summarises the first, last, minimum and maximum values, after the title', () => {
       render(<Sparkline title="Revenue" data={[1200, 980, 1600, 1450]} />);
@@ -39,6 +53,21 @@ describe('Sparkline', () => {
       expect(name).toBe(
         `Conversion: 3 values, first ${percent.format(0.0125)}, last ${percent.format(0.018)}, minimum ${percent.format(0.0125)}, maximum ${percent.format(0.02)}`,
       );
+    });
+
+    it("formats in en-US by default, whatever the runtime's locale, so the server and the browser agree", () => {
+      frenchRuntime();
+      render(<Sparkline title="Revenue" data={[1200, 980, 1600, 1450]} />);
+      expect(
+        screen.getByRole('img', {
+          name: 'Revenue: 4 values, first 1,200, last 1,450, minimum 980, maximum 1,600',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('formats the count in the given locale too', () => {
+      render(<Sparkline data={Array.from({ length: 1200 }, (_, index) => index)} locale="de-DE" />);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^1\.200 values, /);
     });
 
     it('reads without a title', () => {
@@ -125,6 +154,39 @@ describe('Sparkline', () => {
       render(<Sparkline data={[1, 2]} className="trend" data-testid="spark" width={120} />);
       expect(screen.getByTestId('spark')).toHaveClass('nt-sparkline', 'trend');
       expect(screen.getByTestId('spark')).toHaveAttribute('width', '120');
+    });
+  });
+
+  describe('size', () => {
+    beforeEach(() => {
+      const style = document.createElement('style');
+      style.textContent = stylesheet;
+      document.head.append(style);
+    });
+
+    afterEach(() => {
+      document.head.querySelectorAll('style').forEach((style) => style.remove());
+    });
+
+    it('fills the inline size of its container and is 2rem tall by default', () => {
+      render(<Sparkline data={[1, 2]} />);
+      const style = getComputedStyle(svg());
+      expect(style.inlineSize).toBe('100%');
+      expect(style.blockSize).toBe('32px');
+    });
+
+    it('leaves the size to the `width` and `height` attributes when they are given', () => {
+      render(<Sparkline data={[1, 2]} width={120} height={40} />);
+      const style = getComputedStyle(svg());
+      expect(style.inlineSize).not.toBe('100%');
+      expect(style.blockSize).not.toBe('32px');
+    });
+
+    it('keeps the default of the dimension that is not given', () => {
+      const { rerender } = render(<Sparkline data={[1, 2]} width={120} />);
+      expect(getComputedStyle(svg()).blockSize).toBe('32px');
+      rerender(<Sparkline data={[1, 2]} height={40} />);
+      expect(getComputedStyle(svg()).inlineSize).toBe('100%');
     });
   });
 
