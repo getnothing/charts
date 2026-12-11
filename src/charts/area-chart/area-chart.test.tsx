@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -257,6 +257,31 @@ describe('AreaChart', () => {
       expect(focused()).toHaveAttribute('data-point', '0-2');
       await user.keyboard('{ArrowDown}');
       expect(focused()).toHaveAttribute('data-point', '0-2');
+    });
+
+    it('describes each point by its series, so a move up or down the stack is heard', async () => {
+      const user = userEvent.setup();
+      render(<Chart stacked />);
+      expect(query('[data-point="0-2"]')).toHaveAccessibleDescription('Revenue');
+      expect(query('[data-point="1-2"]')).toHaveAccessibleDescription('Costs');
+      act(() => query<SVGElement>('[data-point="0-2"]').focus());
+      await user.keyboard('{ArrowUp}');
+      expect(focused()).toHaveAccessibleDescription('Costs');
+    });
+
+    it('hides a tooltip opened by hover on Escape, wherever the focus is (WCAG 1.4.13)', async () => {
+      const user = userEvent.setup();
+      render(<Chart stacked />);
+      // jsdom lays nothing out: client coordinates are the drawing's.
+      const point = query('[data-point="1-2"]');
+      fireEvent.pointerMove(query('.nt-chart-interaction'), {
+        clientX: Number(point.getAttribute('cx')),
+        clientY: Number(point.getAttribute('cy')),
+      });
+      expect(query('.nt-chart-tooltip-title')).toHaveTextContent('March 2026');
+      expect(document.activeElement).toBe(document.body);
+      await user.keyboard('{Escape}');
+      expect(document.querySelector('.nt-chart-tooltip')).toBeNull();
     });
 
     it('keeps a hidden series in the stack, so the others do not move, and skips it', async () => {

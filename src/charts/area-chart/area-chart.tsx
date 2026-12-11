@@ -273,6 +273,7 @@ export function AreaChart<Datum extends object>({
         activeSeries={state.active?.series}
         formatValue={layout.formatValue}
         swatch={swatch}
+        onDismiss={state.dismiss}
       />
     ) : null;
 
