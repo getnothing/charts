@@ -12,3 +12,13 @@ export type {
   LineChartProps,
   LineChartSeries,
 } from './charts/line-chart/index.ts';
+export { AreaChart } from './charts/area-chart/index.ts';
+export type {
+  AreaChartColor,
+  AreaChartCurve,
+  AreaChartFormat,
+  AreaChartLabels,
+  AreaChartPatterns,
+  AreaChartProps,
+  AreaChartSeries,
+} from './charts/area-chart/index.ts';

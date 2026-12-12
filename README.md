@@ -14,7 +14,7 @@
 <p align="center"><img src=".github/assets/hero.webp" width="860" alt="The nothing charts docs site home: the title, the install command and the spec sheet" /></p>
 
 > [!WARNING]
-> Early development. Sparkline and Line are `experimental`; the interaction layer, Area, Bar and Donut come next. Part of [getnothing](https://github.com/getnothing);
+> Early development. Sparkline, Line and Area are `experimental`; Bar and Donut come next. Part of [getnothing](https://github.com/getnothing);
 > built on [nothing ui](https://github.com/getnothing/ui).
 
 ## 📖 Table of Contents
@@ -43,7 +43,7 @@ colours.
 | --------- | ------------ | ----------------------------------------------------- |
 | Sparkline | experimental | no axes, `role="img"` with a generated summary, no JS |
 | Line      | experimental | the cartesian frame; static until the keyboard layer  |
-| Area      | planned      | fills from the series colour, 10 % to 0 %             |
+| Area      | experimental | fades from the series colour, 10 % to 0 %; stacked    |
 | Bar       | planned      | grouped, stacked and horizontal                       |
 | Donut     | planned      | arrow keys move between slices                        |
 

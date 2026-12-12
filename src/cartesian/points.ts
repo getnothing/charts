@@ -21,6 +21,11 @@ export interface PointGrid {
   series: readonly PointSeries[];
   /** The x value of each column, formatted for people. */
   columns: readonly string[];
+  /**
+   * The series are stacked, the first at the bottom: Up and Down follow the stack, Up to the series drawn above (the
+   * next one). Otherwise Up goes to the previous series and Down to the next, in series order.
+   */
+  stacked?: boolean | undefined;
 }
 
 /** The keys of the keyboard model, and what each does. */
@@ -46,8 +51,8 @@ export function reachable(grid: PointGrid, { series, column }: Cell): boolean {
 
 /**
  * Where a key moves from a point. Left and Right go along x in the same series, over its gaps; Home and End go to its
- * first and last point; Up and Down go to the previous and next visible series with a value at this x. A key with
- * nowhere to go keeps the point: the plot never wraps around.
+ * first and last point; Up and Down go to the previous and next visible series with a value at this x, or up and down
+ * the stack when the series are stacked. A key with nowhere to go keeps the point: the plot never wraps around.
  */
 export function movePoint(grid: PointGrid, from: Cell, key: PointKey): Cell {
   /** The first reachable cell from `start`, stepping by `step` while `index` stays below `end`. */
@@ -61,13 +66,16 @@ export function movePoint(grid: PointGrid, from: Cell, key: PointKey): Cell {
   const columns = grid.columns.length;
   const inSeries = (column: number): Cell => ({ series: from.series, column });
   const inColumn = (series: number): Cell => ({ series, column: from.column });
+  // Series order, or the stack's: the first series is at the bottom, so Up goes to the next one.
+  const previous = () => scan(from.series - 1, -1, grid.series.length, inColumn);
+  const next = () => scan(from.series + 1, 1, grid.series.length, inColumn);
   const target = {
     ArrowLeft: () => scan(from.column - 1, -1, columns, inSeries),
     ArrowRight: () => scan(from.column + 1, 1, columns, inSeries),
     Home: () => scan(0, 1, columns, inSeries),
     End: () => scan(columns - 1, -1, columns, inSeries),
-    ArrowUp: () => scan(from.series - 1, -1, grid.series.length, inColumn),
-    ArrowDown: () => scan(from.series + 1, 1, grid.series.length, inColumn),
+    ArrowUp: grid.stacked ? next : previous,
+    ArrowDown: grid.stacked ? previous : next,
   }[key]();
   return target ?? from;
 }

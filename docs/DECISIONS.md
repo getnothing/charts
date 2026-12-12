@@ -112,3 +112,32 @@ ADR-021 (version ranges) and ADR-022 (charts).
 - **Consequences:** the DOM holds one point per series and x value: a 3-series, 365-day chart has about 1,100 circles.
   That is fine for the charts ADR-022 targets; a type made for thousands of points would need a single moving focus
   target instead. The tooltip depends on ui's Popover class names staying as they are (they are in ui's contract).
+
+## ADR-004 — AreaChart: a fade per shape, patterns over it, own values on a stack
+
+- **Status:** Accepted on 2026-12-11 (UIL-183), implementing ADR-022 §4 and §5 on AreaChart.
+- **Context:** ADR-022 §5 fills areas from the series colour at 10 % down to 0 %, and §4 asks for fill patterns with
+  more than one series. A 10 % tint is too light to carry the page-coloured marks `SeriesFill` draws for bars. Stacked
+  areas raise three more questions: what a point's name says, what Up and Down do, and what happens to the stack when a
+  series is toggled off.
+- **Decision:**
+  - **The fade is a `linearGradient` per series**, declared in the series' `g` like the fills (so `currentColor` is the
+    series colour), with an id from `useId`, in the default `objectBoundingBox` units: each area fades over its own
+    height. A stacked band fades within itself, and does not vanish because it sits low in the plot. The stops' colour
+    and opacity are CSS (`.nt-area-chart-stop`), so a theme can change them.
+  - **Patterns are a second path over the fade**, filled with the series' `SeriesFill`. In an area chart the tile's
+    ground is transparent and its marks are drawn in the series colour at 45 % (full strength under forced colours),
+    instead of the page colour on a solid ground. Series 1 is `solid`: the fade alone, no pattern. The edge is a solid
+    line, and the active points are circles: the fill carries the series, as the swatch in the legend and the tooltip
+    shows (a flat 20 % tint, the pattern and the edge).
+  - **Stacking** uses d3-shape's `stack` with the default order and offset: series order, the first at the bottom, no
+    diverging offset, so values of one stack should share a sign. A gap counts as zero for the series above it and
+    breaks the series that has it. A series toggled off stays in the stack, dimmed, as hidden lines keep the y scale
+    (ADR-003): the others do not move.
+  - **Own values everywhere but the geometry.** The points sit on the top edge of their band (the running total), but
+    their names, the tooltip and the data table give each series' own value, as the data holds it.
+  - **Up and Down follow the stack**: `PointGrid.stacked` makes Up go to the next series (drawn above) and Down to the
+    previous one; unstacked charts keep series order. The legend toggle state moved to a shared hook
+    (`useHiddenSeries`), used by Line and Area.
+- **Consequences:** two paths per patterned area, and a gradient per series, all in the SVG; fine at five series. A
+  stack with mixed signs draws overlapping bands; a diverging offset can come with Bar, where it reads well.

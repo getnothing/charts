@@ -2,11 +2,11 @@
 
 import { cx } from '@getnothing/ui';
 import { curveLinear, curveMonotoneX, curveStep, line } from 'd3-shape';
-import { useState } from 'react';
 import type { ComponentProps } from 'react';
 
 import { ChartDataTable } from '../../cartesian/data-table.tsx';
 import { CartesianFrame } from '../../cartesian/frame.tsx';
+import { useHiddenSeries } from '../../cartesian/hidden-series.ts';
 import { ChartPoints, usePointState } from '../../cartesian/interaction.tsx';
 import type { PointPositions } from '../../cartesian/interaction.tsx';
 import { layoutCartesian } from '../../cartesian/layout.ts';
@@ -140,8 +140,7 @@ export function LineChart<Datum extends object>({
   ...props
 }: LineChartProps<Datum>) {
   const [measured, plotRef] = useWidth();
-  // Toggled off in the legend, by key: a series keeps its state when the series list changes around it.
-  const [hiddenKeys, setHiddenKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const { isHidden, toggle } = useHiddenSeries(series.map((entry) => entry.key));
   const value = (datum: Datum, key: PropertyKey): unknown => Reflect.get(datum, key);
   const text = { ...DEFAULT_LABELS, ...labels };
 
@@ -176,7 +175,6 @@ export function LineChart<Datum extends object>({
 
   // The interaction layer sees columns: the data in x order.
   const columns = layout.order;
-  const isHidden = (key: string): boolean => hiddenKeys.has(key) && series.some((entry) => !hiddenKeys.has(entry.key));
   const grid: PointGrid = {
     columns: columns.map((at) => {
       const datum = data[at];
@@ -215,17 +213,6 @@ export function LineChart<Datum extends object>({
         </g>
       </svg>
     ) : null;
-  };
-
-  const toggle = (index: number) => {
-    const key = series[index]?.key;
-    if (key === undefined) return;
-    setHiddenKeys((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else if (series.some((entry) => entry.key !== key && !next.has(entry.key))) next.add(key);
-      return next;
-    });
   };
 
   const legend =
