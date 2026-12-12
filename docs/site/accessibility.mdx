@@ -1,7 +1,7 @@
 ---
 title: Accessibility
 description: What every chart type does before it leaves experimental.
-order: 5
+order: 6
 ---
 
 Every chart type meets this contract before it leaves `experimental`. It covers what most chart libraries leave out.
@@ -25,7 +25,8 @@ One button per series, with `aria-pressed`. The last visible series cannot be tu
 ## Keyboard
 
 The plot is one tab stop. Left and Right move along the x axis, Home and End go to the first and last point, and Up and
-Down move between series (up and down the stack on a stacked chart). Escape hides the tooltip, also one opened by
+Down move between series (up and down the stack on a stacked chart). Horizontal bars swap the two: Up and Down move
+along the categories, Left and Right between series. Escape hides the tooltip, also one opened by
 hover, wherever the focus is. The focused point is named with the x value and every visible series' value, for example
 "March 2026: Revenue 1,200; Costs 800" (on a stacked chart too, each series' own value, not the running total), and
 described by its series' label ("Costs"). Hover and focus open the same tooltip, which is `aria-hidden`: the name

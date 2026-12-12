@@ -141,3 +141,35 @@ ADR-021 (version ranges) and ADR-022 (charts).
     (`useHiddenSeries`), used by Line and Area.
 - **Consequences:** two paths per patterned area, and a gradient per series, all in the SVG; fine at five series. A
   stack with mixed signs draws overlapping bands; a diverging offset can come with Bar, where it reads well.
+
+## ADR-005 — BarChart: a layout of its own, clipped ends, keys that follow the drawing
+
+- **Status:** Accepted on 2026-12-12 (UIL-184), implementing ADR-022 §4 and §5 on BarChart.
+- **Context:** bars need what the cartesian layout does not have: a band per category whatever its type, a value axis
+  that may run along x, and a box per value. ADR-022 asks for a token radius on the outer end only, which SVG's `rx`
+  cannot do, and the horizontal layout swaps the keyboard axes. ADR-004 left stacks of mixed signs to this type.
+- **Decision:**
+  - **`layoutBars`, next to `layoutCartesian`.** It shares its helpers (nice ticks, exact labels, the 8px gap) and its
+    output (`FrameLayout`), so the frame, the legend and the table are the same. Dates and numbers are categories, in
+    data order. Horizontal category labels take at most 40 % of the width, then end in an ellipsis; two that shorten to
+    the same text both stay.
+  - **`orientation` turns the drawing, not the data:** `x` is the category field in both.
+  - **Stacks diverge from zero**: positive values one way, negative ones the other, each bar as long as its own value.
+    Our own few lines, not d3-shape's `stackOffsetDiverging`, which puts a zero at the baseline instead of at its place
+    in the stack, where its focus target belongs. A hidden series keeps its place (ADR-003).
+  - **The rounded end is a `clip-path: inset(0 round …)`** on a `rect`, chosen by `data-end`. CSS reads the token there,
+    so a theme changes the radius with no script, and a bar shorter than the radius shrinks it. Every bar is square at
+    zero, grouped ones too: a rounded base would blur where the value starts.
+  - **2px of the page between neighbours.** In a stack the gap comes off the bar's base, so its end stays at the
+    running total; a thin bar keeps at least half of its length.
+  - **A line at zero only with negative values**, solid. Otherwise zero is the plot's edge, and ADR-022 §5 draws no axis
+    line.
+  - **Keys follow the drawing.** Horizontal swaps the axes: Up and Down along the categories, Left and Right between
+    series. On a stack, the keys between series go to the bar drawn on that side, through zero to the negative ones
+    (`movePoint` orders them by sign). This also fixes a stacked AreaChart of negative values.
+  - **The focus target is the bar**, 2px larger, not a circle, and the pointer picks the nearest bar. The active
+    category is a highlighted band behind the bars, in place of the line cursor and markers.
+  - **Pattern tiles are centred on upright bars**, with a `translate`: tiles start at the origin of what they fill, so a
+    bar narrower than a tile could show none of its marks, and colour would be the only cue.
+- **Consequences:** one `rect` per value plus one per focus target. `clip-path` hides anything drawn outside the bar,
+  a stroke added by a theme included.
