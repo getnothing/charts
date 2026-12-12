@@ -191,14 +191,15 @@ export function LineChart<Datum extends object>({
       }),
     })),
   };
+  const xs = columns.map((at) => {
+    const datum = data[at];
+    return (datum === undefined ? undefined : layout.x(value(datum, x))) ?? 0;
+  });
   const positions: PointPositions = {
-    x: columns.map((at) => {
-      const datum = data[at];
-      return (datum === undefined ? undefined : layout.x(value(datum, x))) ?? 0;
-    }),
-    y: ({ series: index, column }) => {
+    columns: xs,
+    point: ({ series: index, column }) => {
       const number = grid.series[index]?.values[column];
-      return typeof number === 'number' ? layout.y(number) : null;
+      return typeof number === 'number' ? { x: xs[column] ?? 0, y: layout.y(number) } : null;
     },
   };
   const state = usePointState(grid, positions, layout.width);

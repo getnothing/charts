@@ -1,0 +1,135 @@
+---
+title: BarChart
+description: Bars over categories, side by side or stacked, upright or horizontal.
+order: 5
+---
+
+A BarChart compares values across categories. It draws one or more series of bars on the same frame as
+[LineChart](./line-chart.mdx), with the same legend, keyboard data points, tooltip and data table. Bars stand side by
+side, or on each other with `stacked`, and lie down with `orientation="horizontal"`.
+
+<Callout>`experimental`: the props and styling hooks may still change before it is marked stable.</Callout>
+
+```tsx
+'use client';
+import { BarChart } from '@getnothing/charts';
+
+const rows = [
+  { quarter: 'Q1', web: 1200, mobile: 800 },
+  { quarter: 'Q2', web: 1500, mobile: 900 },
+  { quarter: 'Q3', web: 1100, mobile: 950 },
+];
+
+<BarChart
+  title="Orders"
+  description="By channel, 2026"
+  data={rows}
+  x="quarter"
+  series={[
+    { key: 'web', label: 'Web' },
+    { key: 'mobile', label: 'Mobile' },
+  ]}
+/>;
+```
+
+## Data
+
+`data` is one object per category, drawn in that order. `x` names the field of the category, in both orientations:
+strings, numbers or `Date`s, each in a band of its own. Unlike LineChart, dates are not spaced by time. Each entry of
+`series` names a numeric field with `key` and gives it a `label`. `null` and non-finite values are gaps: no bar is
+drawn, and the others keep their place.
+
+## Stacked
+
+`stacked` puts the bars of a category on each other: the first series is nearest to zero, and the end of the last one
+is the total. The value axis is scaled to the totals.
+
+- A series toggled off in the legend stays in the stack, dimmed to 30 %, so the others do not move.
+- A bar's name, the tooltip and the data table give each series' own value, never the running total.
+- 2px of the page shows between two bars, in a stack as in a group.
+
+## Horizontal
+
+`orientation="horizontal"` runs the categories down the plot, the first at the top, and the values along x. It suits
+long category names: they take up to 40 % of the width before they are shortened with an ellipsis, and the bar's name,
+the tooltip and the table always have them whole. `height` stays 240px: give it more when there are many categories.
+
+## Negative values
+
+The value axis always holds zero, and bars grow from it: up or to the right, and the other way for negative values. A
+solid line marks zero when a value is negative. In a stack, negative values stack apart from the positive ones, on
+their side of zero.
+
+## Keyboard and tooltip
+
+The plot is one tab stop, after the legend. Then:
+
+| Key       | Vertical bars                               | Horizontal bars                            |
+| --------- | ------------------------------------------- | ------------------------------------------ |
+| Left      | The previous category of the same series    | The previous series, or the bar drawn left |
+| Right     | The next category of the same series        | The next series, or the bar drawn right    |
+| Up        | The previous series, or the bar drawn above | The previous category of the same series   |
+| Down      | The next series, or the bar drawn below     | The next category of the same series       |
+| Home, End | The first or last category                  | The first or last category                 |
+| Escape    | Hides the tooltip                           | Hides the tooltip                          |
+
+Between series, the keys follow the series order when bars are side by side, and the drawing when they are stacked,
+through zero to the negative ones. Each bar is named with its category and every visible series' value there ("Q1: Web
+1,200; Mobile 800"), and described by its series' label. Hovering picks the bar nearest to the pointer and opens the
+same tooltip, with the category's band highlighted.
+
+## Look
+
+- Bars are square at zero and rounded at the end they grow to, by `--nt-chart-bar-radius` (ui's `--nt-radius-sm` by
+  default). In a stack, only the outermost bar on each side of zero is rounded.
+- The grid follows the values: horizontal lines, or vertical ones for horizontal bars. No axis or tick lines.
+
+## Patterns
+
+With more than one series, each gets a fill from its position, so colour is never the only cue:
+
+| Position | Colour         | Fill           |
+| -------- | -------------- | -------------- |
+| 1        | `--nt-chart-1` | solid          |
+| 2        | `--nt-chart-2` | diagonal hatch |
+| 3        | `--nt-chart-3` | dots           |
+| 4        | `--nt-chart-4` | cross-hatch    |
+| 5        | `--nt-chart-5` | vertical lines |
+
+A sixth series starts over. `patterns` decides when: `'auto'` (the default) with more than one series, `'always'`, or
+`'never'`. In forced-colours mode every series draws in `CanvasText`, and the patterns tell them apart.
+
+## Size, formats and words
+
+As for [LineChart](./line-chart.mdx): the width follows the container (640px on the server), `locale` defaults to
+`'en-US'`, `format` takes `Intl` options and `labels` holds the chart's own words.
+
+## Props
+
+| Prop          | Type                                                         | Default      | Description                                       |
+| ------------- | ------------------------------------------------------------ | ------------ | ------------------------------------------------- |
+| `data`        | `readonly Datum[]`                                           | (required)   | One object per category, in order.                |
+| `x`           | `keyof Datum`                                                | (required)   | The field of the category, in both orientations.  |
+| `series`      | `readonly { key; label; color?: 1 \| 2 \| 3 \| 4 \| 5 }[]`   | (required)   | The bars; stacked, the first is nearest to zero.  |
+| `title`       | `string`                                                     | (required)   | The chart's name, shown above it.                 |
+| `description` | `string`                                                     |              | What it shows, shown under the title.             |
+| `locale`      | `string \| readonly string[]`                                | `'en-US'`    | Locale of numbers and dates.                      |
+| `format`      | `{ value?: NumberFormatOptions; x?: DateTimeFormatOptions }` |              | `Intl` options of the values and the categories.  |
+| `height`      | `number`                                                     | `240`        | Height in px, the labels under the plot included. |
+| `orientation` | `'vertical' \| 'horizontal'`                                 | `'vertical'` | Which way the bars grow.                          |
+| `stacked`     | `boolean`                                                    | `false`      | Stacks the bars of each category.                 |
+| `patterns`    | `'auto' \| 'always' \| 'never'`                              | `'auto'`     | When series get a fill pattern.                   |
+| `labels`      | `{ legend?; lastVisible?; points?; showData?; x? }`          |              | The chart's own words, to translate.              |
+
+Every other prop goes to the `<figure>`.
+
+## Styling hooks
+
+- The root: `.nt-chart.nt-bar-chart`, with `data-orientation`, `data-stacked` when stacked, `data-measured` once
+  measured, `data-empty` without values and `data-patterns` when series get patterns.
+- A series: `.nt-chart-series` with `data-series`, `data-fill` and `data-hidden` when toggled off. It holds its
+  `.nt-chart-fill` pattern and one `.nt-bar-chart-bar` per value, with `data-end` (`top | right | bottom | left`) on the
+  rounded end.
+- `.nt-bar-chart-cursor`, the band of the active category, and `.nt-bar-chart-baseline`, the line at zero.
+- The frame, the legend, the points, the tooltip and the data table have LineChart's classes. Bars have no
+  `.nt-chart-cursor` line and no markers, and their `.nt-chart-point` is a `rect`.

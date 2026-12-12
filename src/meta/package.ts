@@ -21,13 +21,13 @@ export const TOKENS: readonly TokenMeta[] = [
   {
     name: '--nt-chart-grid-dash',
     value: '3 3',
-    description: 'Dash array of the horizontal grid lines.',
+    description: 'Dash array of the grid lines.',
     status: 'experimental',
   },
   {
     name: '--nt-chart-bar-radius',
     value: 'var(--nt-radius-sm)',
-    description: 'Corner radius of bars.',
+    description: 'Corner radius of the end of a bar; the base is square.',
     status: 'experimental',
   },
 ];

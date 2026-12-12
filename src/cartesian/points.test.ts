@@ -52,6 +52,49 @@ describe('movePoint', () => {
     expect(movePoint({ ...stacked, series: grid([false, true, false]).series }, at(0, 2), 'ArrowUp')).toEqual(at(2, 2));
   });
 
+  it('swaps the axes when the columns run down the plot: Up and Down along them, Left and Right between series', () => {
+    const horizontal = { ...grid(), horizontal: true };
+    expect(movePoint(horizontal, at(0, 0), 'ArrowDown')).toEqual(at(0, 2));
+    expect(movePoint(horizontal, at(0, 2), 'ArrowUp')).toEqual(at(0, 0));
+    expect(movePoint(horizontal, at(1, 3), 'ArrowDown')).toEqual(at(1, 3));
+    expect(movePoint(horizontal, at(0, 0), 'ArrowRight')).toEqual(at(1, 0));
+    expect(movePoint(horizontal, at(2, 1), 'ArrowLeft')).toEqual(at(1, 1));
+    expect(movePoint(horizontal, at(0, 0), 'ArrowLeft')).toEqual(at(0, 0));
+    expect(movePoint(horizontal, at(2, 2), 'Home')).toEqual(at(2, 1));
+    expect(movePoint(horizontal, at(2, 1), 'End')).toEqual(at(2, 2));
+    // Stacked or not, Right goes to the next series: outward along a stack that starts on the left.
+    const stacked = { ...horizontal, stacked: true };
+    expect(movePoint(stacked, at(0, 2), 'ArrowRight')).toEqual(at(1, 2));
+    expect(movePoint(stacked, at(1, 2), 'ArrowLeft')).toEqual(at(0, 2));
+    expect(movePoint(stacked, at(0, 0), 'ArrowDown')).toEqual(at(0, 2));
+  });
+
+  it('follows the drawing of a stack with negative values: they sit below zero, the last one lowest', () => {
+    // Drawn from the top: series 2 (+1), 0 (+3), then zero, 1 (-2), 3 (-4).
+    const mixed: PointGrid = {
+      columns: ['Q1'],
+      stacked: true,
+      series: [3, -2, 1, -4].map((value, index) => ({
+        label: `S${index}`,
+        color: index + 1,
+        values: [value],
+        hidden: false,
+      })),
+    };
+    const path = (start: number, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight', of = mixed) => {
+      const visited = [start];
+      for (;;) {
+        const next = movePoint(of, at(visited.at(-1)!, 0), key).series;
+        if (next === visited.at(-1)) return visited;
+        visited.push(next);
+      }
+    };
+    expect(path(2, 'ArrowDown')).toEqual([2, 0, 1, 3]);
+    expect(path(3, 'ArrowUp')).toEqual([3, 1, 0, 2]);
+    expect(path(3, 'ArrowRight', { ...mixed, horizontal: true })).toEqual([3, 1, 0, 2]);
+    expect(path(2, 'ArrowLeft', { ...mixed, horizontal: true })).toEqual([2, 0, 1, 3]);
+  });
+
   it('never wraps around: a key with nowhere to go keeps the point', () => {
     expect(movePoint(grid(), at(1, 3), 'ArrowRight')).toEqual(at(1, 3));
     expect(movePoint(grid(), at(1, 0), 'ArrowLeft')).toEqual(at(1, 0));

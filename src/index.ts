@@ -22,3 +22,13 @@ export type {
   AreaChartProps,
   AreaChartSeries,
 } from './charts/area-chart/index.ts';
+export { BarChart } from './charts/bar-chart/index.ts';
+export type {
+  BarChartColor,
+  BarChartFormat,
+  BarChartLabels,
+  BarChartOrientation,
+  BarChartPatterns,
+  BarChartProps,
+  BarChartSeries,
+} from './charts/bar-chart/index.ts';

@@ -215,14 +215,15 @@ export function AreaChart<Datum extends object>({
     })),
     stacked,
   };
+  const xs = columns.map((at) => {
+    const datum = data[at];
+    return (datum === undefined ? undefined : layout.x(value(datum, x))) ?? 0;
+  });
   const positions: PointPositions = {
-    x: columns.map((at) => {
-      const datum = data[at];
-      return (datum === undefined ? undefined : layout.x(value(datum, x))) ?? 0;
-    }),
-    y: ({ series: index, column }) => {
+    columns: xs,
+    point: ({ series: index, column }) => {
       const band = extent(index, columns[column] ?? -1);
-      return band ? layout.y(band.top) : null;
+      return band ? { x: xs[column] ?? 0, y: layout.y(band.top) } : null;
     },
   };
   const state = usePointState(grid, positions, layout.width);
