@@ -31,7 +31,11 @@ export const FRAME_ELEMENTS: ElementMeta[] = [
     description:
       'The drawing, in px of the measured width (the default width on the server). `role="none"`: only the data points inside reach assistive technology; the grid, the ticks and the marks are `aria-hidden`.',
   },
-  { className: 'nt-chart-grid', element: 'g', description: 'The horizontal grid: one line per y tick.' },
+  {
+    className: 'nt-chart-grid',
+    element: 'g',
+    description: 'The grid: one line per tick of the values, horizontal, or vertical for horizontal bars.',
+  },
   {
     className: 'nt-chart-grid-line',
     element: 'line',
@@ -259,6 +263,64 @@ export const INTERACTION_ELEMENTS: ElementMeta[] = [
     description: 'The value, formatted like the chart, right-aligned in tabular numbers.',
   },
 ];
+
+/** The marks of a bar chart: its own cursor and line at zero, then the bars of each series (ADR-005). */
+export const BAR_ELEMENTS: ElementMeta[] = [
+  {
+    className: 'nt-bar-chart-cursor',
+    element: 'rect',
+    description: 'While a bar is hovered or focused: the band of its category, behind the bars.',
+  },
+  {
+    className: 'nt-bar-chart-baseline',
+    element: 'line',
+    description: 'A solid line at zero, only when a value is negative.',
+  },
+];
+
+/** The bars of one series, inside `.nt-chart-marks`. */
+export const BAR_SERIES_ELEMENTS: ElementMeta[] = [
+  ...AREA_ELEMENTS.filter(({ className }) => className === 'nt-chart-series'),
+  ...FILL_ELEMENTS,
+  {
+    className: 'nt-bar-chart-bar',
+    element: 'rect',
+    description: "One bar, filled with the series' colour or pattern. Square at zero.",
+    dataAttributes: [
+      {
+        name: 'data-end',
+        values: 'top | right | bottom | left',
+        description:
+          'The end rounded by `--nt-chart-bar-radius`: the side the bar grows to. Absent inside a stack, where only the outermost bar on each side of zero has one.',
+      },
+    ],
+  },
+];
+
+/** The interaction layer of a bar chart: the same, without the line cursor and markers, and with a `rect` per bar. */
+export const BAR_INTERACTION_ELEMENTS: ElementMeta[] = INTERACTION_ELEMENTS.filter(
+  ({ className }) => !['nt-chart-active', 'nt-chart-cursor', 'nt-chart-active-point'].includes(className),
+).map((element) => {
+  if (element.className === 'nt-chart-interaction')
+    return {
+      ...element,
+      description: 'Follows the pointer over the plot: hovering opens the tooltip at the nearest bar.',
+    };
+  if (element.className === 'nt-chart-points')
+    return {
+      ...element,
+      description:
+        '`role="group"`, named by `labels.points`: one tab stop, with ui\'s `RovingFocus`. Left and Right move along the categories and Up and Down between series; horizontal bars swap the two. On a stack, the keys between series follow the drawing. Home and End go to the first and last category, Escape hides the tooltip.',
+    };
+  if (element.className === 'nt-chart-point')
+    return {
+      ...element,
+      element: 'rect',
+      description:
+        'The focus target of a bar, `role="img"`, named with its category and every visible series\' value ("Q1: Web 1,200; Mobile 800") and described by its series\' label (`aria-description`). A little larger than the bar, and invisible until focused from the keyboard, then ringed with ui\'s focus tokens.',
+    };
+  return element;
+});
 
 /** The data table, under the plot (ADR-022 §4). */
 export const TABLE_ELEMENTS: ElementMeta[] = [

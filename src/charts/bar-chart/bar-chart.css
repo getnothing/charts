@@ -1,0 +1,46 @@
+/* BarChart (ADR-022 §5): bars square at zero and rounded at the end they grow to. */
+@layer nothing.charts {
+  /* A clip, not `rx`: an SVG rect rounds its four corners or none, and a path cannot read the token. The radius of a
+     bar shorter than it shrinks to fit, as a CSS border radius does. */
+  .nt-bar-chart-bar[data-end='top'] {
+    clip-path: inset(0 round var(--nt-chart-bar-radius) var(--nt-chart-bar-radius) 0 0);
+  }
+
+  .nt-bar-chart-bar[data-end='right'] {
+    clip-path: inset(0 round 0 var(--nt-chart-bar-radius) var(--nt-chart-bar-radius) 0);
+  }
+
+  .nt-bar-chart-bar[data-end='bottom'] {
+    clip-path: inset(0 round 0 0 var(--nt-chart-bar-radius) var(--nt-chart-bar-radius));
+  }
+
+  .nt-bar-chart-bar[data-end='left'] {
+    clip-path: inset(0 round var(--nt-chart-bar-radius) 0 0 var(--nt-chart-bar-radius));
+  }
+
+  /* The line at zero, when bars go both ways: solid, where the grid is dashed and half as strong. */
+  .nt-bar-chart-baseline {
+    stroke: var(--nt-border-strong);
+    stroke-width: 1px;
+    shape-rendering: crispEdges;
+  }
+
+  /* The hovered or focused category, behind its bars. */
+  .nt-bar-chart-cursor {
+    fill: var(--nt-border);
+    fill-opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* System colours: the category is outlined, so the bars keep their contrast. */
+  @media (forced-colors: active) {
+    .nt-bar-chart-baseline {
+      stroke: CanvasText;
+    }
+
+    .nt-bar-chart-cursor {
+      fill: none;
+      stroke: GrayText;
+    }
+  }
+}
