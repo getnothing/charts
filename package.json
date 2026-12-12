@@ -1,6 +1,6 @@
 {
   "name": "@getnothing/charts",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Accessible React 19 charts for nothing ui: our own SVG on d3-scale and d3-shape, with patterns, keyboard data points and a data table",
   "keywords": [
     "accessibility",
