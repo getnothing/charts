@@ -7,6 +7,14 @@ export interface Cell {
   column: number;
 }
 
+/** A box in the drawing, in px. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface PointSeries {
   label: string;
   /** The colour token of the series, `--nt-chart-<n>`. */
@@ -22,10 +30,16 @@ export interface PointGrid {
   /** The x value of each column, formatted for people. */
   columns: readonly string[];
   /**
-   * The series are stacked, the first at the bottom: Up and Down follow the stack, Up to the series drawn above (the
-   * next one). Otherwise Up goes to the previous series and Down to the next, in series order.
+   * The series are stacked from zero, the first one nearest to it: Up and Down follow the drawing, Up to the series
+   * drawn above. Negative values stack down from zero, under the positive ones. Otherwise Up goes to the previous
+   * series and Down to the next, in series order.
    */
   stacked?: boolean | undefined;
+  /**
+   * The columns run down the plot (horizontal bars): Up and Down move along them, Left and Right between series: in
+   * series order, or on a stack to the one drawn on the left and on the right.
+   */
+  horizontal?: boolean | undefined;
 }
 
 /** The keys of the keyboard model, and what each does. */
@@ -52,7 +66,8 @@ export function reachable(grid: PointGrid, { series, column }: Cell): boolean {
 /**
  * Where a key moves from a point. Left and Right go along x in the same series, over its gaps; Home and End go to its
  * first and last point; Up and Down go to the previous and next visible series with a value at this x, or up and down
- * the stack when the series are stacked. A key with nowhere to go keeps the point: the plot never wraps around.
+ * the stack when the series are stacked. When the columns run down the plot, Up and Down move along them and Left and
+ * Right between series. A key with nowhere to go keeps the point: the plot never wraps around.
  */
 export function movePoint(grid: PointGrid, from: Cell, key: PointKey): Cell {
   /** The first reachable cell from `start`, stepping by `step` while `index` stays below `end`. */
@@ -65,18 +80,34 @@ export function movePoint(grid: PointGrid, from: Cell, key: PointKey): Cell {
   };
   const columns = grid.columns.length;
   const inSeries = (column: number): Cell => ({ series: from.series, column });
-  const inColumn = (series: number): Cell => ({ series, column: from.column });
-  // Series order, or the stack's: the first series is at the bottom, so Up goes to the next one.
-  const previous = () => scan(from.series - 1, -1, grid.series.length, inColumn);
-  const next = () => scan(from.series + 1, 1, grid.series.length, inColumn);
-  const target = {
-    ArrowLeft: () => scan(from.column - 1, -1, columns, inSeries),
-    ArrowRight: () => scan(from.column + 1, 1, columns, inSeries),
+  // Series order, or the stack's as drawn, from its low end: negative values from the last to the first, then the
+  // others from the first to the last.
+  let order = grid.series.map((_, index) => index);
+  if (grid.stacked) {
+    const negative = (index: number) => (grid.series[index]?.values[from.column] ?? 0) < 0;
+    order = [...order.filter(negative).reverse(), ...order.filter((index) => !negative(index))];
+  }
+  const inColumn = (at: number): Cell => ({ series: order[at] ?? -1, column: from.column });
+  const place = order.indexOf(from.series);
+  const previous = () => scan(place - 1, -1, order.length, inColumn);
+  const next = () => scan(place + 1, 1, order.length, inColumn);
+  const along = {
+    back: () => scan(from.column - 1, -1, columns, inSeries),
+    forth: () => scan(from.column + 1, 1, columns, inSeries),
+  };
+  const moves: Record<PointKey, () => Cell | undefined> = {
     Home: () => scan(0, 1, columns, inSeries),
     End: () => scan(columns - 1, -1, columns, inSeries),
-    ArrowUp: grid.stacked ? next : previous,
-    ArrowDown: grid.stacked ? previous : next,
-  }[key]();
+    ...(grid.horizontal
+      ? { ArrowUp: along.back, ArrowDown: along.forth, ArrowLeft: previous, ArrowRight: next }
+      : {
+          ArrowLeft: along.back,
+          ArrowRight: along.forth,
+          ArrowUp: grid.stacked ? next : previous,
+          ArrowDown: grid.stacked ? previous : next,
+        }),
+  };
+  const target = moves[key]();
   return target ?? from;
 }
 

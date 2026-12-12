@@ -1,7 +1,7 @@
 import type { FillPattern } from './patterns.ts';
 
 /** The side of a pattern tile, in px of the drawing. */
-const TILE = 8;
+export const TILE = 8;
 
 /** The marks of each fill over the series colour, drawn in the page colour: lines, or dots for `dots`. */
 const MARKS: Record<Exclude<FillPattern, 'solid'>, { d: string; dots?: boolean }> = {

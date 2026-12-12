@@ -34,11 +34,24 @@ export interface AxisTick {
   position: number;
 }
 
-export interface CartesianLayout {
+/** What the frame draws: the plot box, the tick labels of both axes and the grid. */
+export interface FrameLayout {
   width: number;
   height: number;
   /** The plot box, in px from the top left of the SVG. */
   plot: { left: number; top: number; right: number; bottom: number };
+  /** The kind of x axis, when it is a scale of x values: the frame tells it with `data-x-scale`. */
+  xKind?: XScaleKind | undefined;
+  xTicks: AxisTick[];
+  yTicks: AxisTick[];
+  /**
+   * The grid, when it is not one horizontal line per y tick: vertical lines (`axis: 'x'`) at these x positions, for a
+   * value axis that runs across the plot (horizontal bars). End labels move to stay inside the SVG; lines do not.
+   */
+  grid?: { axis: 'x' | 'y'; lines: readonly number[] } | undefined;
+}
+
+export interface CartesianLayout extends FrameLayout {
   xKind: XScaleKind;
   /** The data indices in x order (data order on a band scale), without the ones whose x is not of the scale's kind. */
   order: number[];
@@ -48,8 +61,6 @@ export interface CartesianLayout {
   y: (value: number) => number;
   /** Spacing between neighbouring x positions, in px: what is left for a marker. */
   step: number;
-  xTicks: AxisTick[];
-  yTicks: AxisTick[];
   formatX: (value: XValue) => string;
   /**
    * Formats one x value in full, for a point's name, the tooltip and the data table: dates are sized to the spacing of
@@ -60,17 +71,17 @@ export interface CartesianLayout {
 }
 
 /** Space above the plot (the top tick label and markers), right of it (markers) and under it (the x labels). */
-const TOP = 8;
-const RIGHT = 8;
-const BOTTOM = TICK_GAP + Math.ceil(TICK_FONT_SIZE * 1.25);
+export const TOP = 8;
+export const RIGHT = 8;
+export const BOTTOM = TICK_GAP + Math.ceil(TICK_FONT_SIZE * 1.25);
 /** Rough spacing the axes start from, in px, before ticks are dropped to fit. */
-const X_SPACING = 72;
-const Y_SPACING = 40;
+export const X_SPACING = 72;
+export const Y_SPACING = 40;
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
-const isDate = (value: unknown): value is Date => value instanceof Date && !Number.isNaN(value.getTime());
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export const isDate = (value: unknown): value is Date => value instanceof Date && !Number.isNaN(value.getTime());
+export const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** The kind of the first usable x value decides the scale. */
 export function xScaleKind(values: readonly unknown[]): XScaleKind {
@@ -95,7 +106,7 @@ function bandKey(value: unknown): string | undefined {
 }
 
 /** Date labels sized to the tick step. Times are UTC unless `timeZone` says otherwise: the server and the browser agree. */
-function dateOptions(step: number, years: number): Intl.DateTimeFormatOptions {
+export function dateOptions(step: number, years: number): Intl.DateTimeFormatOptions {
   if (step >= 360 * DAY) return { year: 'numeric' };
   if (step >= 28 * DAY) return years > 1 ? { month: 'short', year: 'numeric' } : { month: 'short' };
   if (step >= DAY) return { month: 'short', day: 'numeric' };
@@ -104,7 +115,7 @@ function dateOptions(step: number, years: number): Intl.DateTimeFormatOptions {
 }
 
 /** Date options of one point, sized to the smallest spacing between the data's x values. */
-function pointDateOptions(spacing: number): Intl.DateTimeFormatOptions {
+export function pointDateOptions(spacing: number): Intl.DateTimeFormatOptions {
   if (spacing >= 360 * DAY) return { year: 'numeric' };
   if (spacing >= 28 * DAY) return { month: 'long', year: 'numeric' };
   if (spacing >= DAY) return { dateStyle: 'medium' };
@@ -135,7 +146,7 @@ function xFormatter(
  * Whether a number's label states it exactly: the label must read as the value does at full precision, or a gridline
  * at 0.5 would be labelled "1" when the format rounds to units. Formats Intl refuses to widen are trusted as they are.
  */
-function exactNumber(
+export function exactNumber(
   locale: Locale,
   options: Intl.NumberFormatOptions | undefined,
 ): (value: number, label: string) => boolean {
@@ -167,10 +178,10 @@ function exactNumber(
   return (value, label) => precise.format(value) === label;
 }
 
-const round = (value: number): number => Math.round(value * 100) / 100;
+export const round = (value: number): number => Math.round(value * 100) / 100;
 
 /** Keeps a label of this width inside [0, width], at a hundredth of a pixel. */
-const clamp = (centre: number, size: number, width: number): number =>
+export const clamp = (centre: number, size: number, width: number): number =>
   round(Math.min(Math.max(centre, size / 2), Math.max(width - size / 2, size / 2)));
 
 /**
@@ -179,20 +190,24 @@ const clamp = (centre: number, size: number, width: number): number =>
  * value (`exact`) is dropped, and two neighbours that read the same collide: every label kept is true and differs
  * from its neighbours.
  */
-function fitTicks<Format extends (value: number) => string>(
+export function fitTicks<Format extends (value: number) => string>(
   ticksFor: (count: number) => number[],
   start: number,
   formatFor: (ticks: number[]) => Format,
   measure: (value: number, label: string) => AxisTick & { size: number },
   exact: (value: number, label: string) => boolean = () => true,
-): { ticks: AxisTick[]; format: Format } {
+): { ticks: AxisTick[]; values: number[]; format: Format } {
   for (let count = Math.max(start, 2); ; count--) {
     const values = ticksFor(count);
     const format = formatFor(values);
-    const ticks = values.map((value) => measure(value, format(value)));
-    const kept = thinTicks(ticks.filter((tick, index) => exact(values[index] ?? Number.NaN, tick.label)));
+    const ticks = values.map((value) => ({ ...measure(value, format(value)), value }));
+    const kept = thinTicks(ticks.filter((tick) => exact(tick.value, tick.label)));
     if (kept.length === ticks.length || count <= 2)
-      return { ticks: kept.map(({ label, position }) => ({ label, position })), format };
+      return {
+        ticks: kept.map(({ label, position }) => ({ label, position })),
+        values: kept.map((tick) => tick.value),
+        format,
+      };
   }
 }
 

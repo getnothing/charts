@@ -2,7 +2,7 @@ import { cx } from '@getnothing/ui';
 import { useId } from 'react';
 import type { ComponentProps, ReactNode, Ref } from 'react';
 
-import type { CartesianLayout } from './layout.ts';
+import type { FrameLayout } from './layout.ts';
 import { TICK_GAP } from './ticks.ts';
 
 export interface CartesianFrameProps extends Omit<
@@ -11,7 +11,7 @@ export interface CartesianFrameProps extends Omit<
 > {
   title: string;
   description?: string | undefined;
-  layout: CartesianLayout;
+  layout: FrameLayout;
   /** Put on the element whose width the chart follows. */
   plotRef: Ref<HTMLDivElement>;
   /** The marks, drawn over the grid and the ticks, then the interaction layer. */
@@ -29,7 +29,8 @@ const crisp = (value: number): number => Math.round(value) + 0.5;
 
 /**
  * The frame every chart with axes shares (ADR-022 §2 and §5): a `figure` with `role="group"`, named by its title and
- * described by its description, around an SVG with a dashed horizontal grid and tick labels, and no axis or tick lines.
+ * described by its description, around an SVG with a dashed grid and tick labels, and no axis or tick lines. The grid
+ * marks the value axis: horizontal lines, or vertical ones when the values run across the plot (horizontal bars).
  */
 export function CartesianFrame({
   title,
@@ -47,6 +48,8 @@ export function CartesianFrame({
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
   const { width, height, plot, xTicks, yTicks } = layout;
+  const vertical = layout.grid?.axis === 'x';
+  const lines = layout.grid?.lines ?? yTicks.map((tick) => tick.position);
 
   return (
     <figure
@@ -79,16 +82,27 @@ export function CartesianFrame({
           focusable="false"
         >
           <g className="nt-chart-grid" aria-hidden="true">
-            {yTicks.map((tick) => (
-              <line
-                key={tick.position}
-                className="nt-chart-grid-line"
-                x1={plot.left}
-                x2={plot.right}
-                y1={crisp(tick.position)}
-                y2={crisp(tick.position)}
-              />
-            ))}
+            {lines.map((position) =>
+              vertical ? (
+                <line
+                  key={position}
+                  className="nt-chart-grid-line"
+                  x1={crisp(position)}
+                  x2={crisp(position)}
+                  y1={plot.top}
+                  y2={plot.bottom}
+                />
+              ) : (
+                <line
+                  key={position}
+                  className="nt-chart-grid-line"
+                  x1={plot.left}
+                  x2={plot.right}
+                  y1={crisp(position)}
+                  y2={crisp(position)}
+                />
+              ),
+            )}
           </g>
           <g className="nt-chart-axis" data-axis="y" aria-hidden="true">
             {yTicks.map((tick) => (
